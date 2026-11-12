@@ -13,6 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton as MaterialTextButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -63,7 +69,9 @@ fun DurationPickerDialog(
     initialLabel: String = "",
     onDismiss: () -> Unit,
     onResetToDefault: (() -> Unit)? = null,
-    onConfirm: (totalSeconds: Int, label: String) -> Unit
+    onConfirm: (totalSeconds: Int, label: String) -> Unit,
+    designOption: Int = 1,
+    onDesignOptionChange: ((Int) -> Unit)? = null
 ) {
     var hours by remember(initialTotalSeconds) { mutableIntStateOf(initialTotalSeconds / 3600) }
     var minutes by remember(initialTotalSeconds) {
@@ -73,7 +81,14 @@ fun DurationPickerDialog(
     var label by remember(initialLabel) { mutableStateOf(initialLabel) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(
+      Column {
+        if (onDesignOptionChange != null) TimerDesignSelector(designOption, onDesignOptionChange)
+        if (designOption != 1 && onDesignOptionChange != null) {
+            TimerDesignAlternative(option = designOption, title = title, hours = hours, minutes = minutes, seconds = seconds, label = label,
+                onDurationChange = { total -> hours = total / 3600; minutes = total % 3600 / 60; seconds = total % 60 },
+                onLabelChange = { label = it }, onDismiss = onDismiss,
+                onConfirm = { val total = hours * 3600 + minutes * 60 + seconds; if (total > 0) onConfirm(total, label) })
+        } else Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),
             color = Color(0xFF293743),
@@ -212,6 +227,7 @@ fun DurationPickerDialog(
                 }
             }
         }
+      }
     }
 }
 

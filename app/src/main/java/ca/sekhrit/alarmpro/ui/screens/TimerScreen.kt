@@ -65,6 +65,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -169,9 +170,13 @@ fun TimerScreen(
         viewModel.syncFromStorage()
     }
 
+    var timerDesignOption by remember { mutableIntStateOf(1) }
+
     if (showAddDialog) {
         DurationPickerDialog(
             title = "Timer Duration:",
+            designOption = timerDesignOption,
+            onDesignOptionChange = { timerDesignOption = it },
             onDismiss = { showAddDialog = false },
             onConfirm = { seconds, label ->
                 viewModel.addPreset(seconds, label)
@@ -185,6 +190,8 @@ fun TimerScreen(
             title = "Timer Duration:",
             initialTotalSeconds = preset.totalSeconds,
             initialLabel = preset.label,
+            designOption = timerDesignOption,
+            onDesignOptionChange = { timerDesignOption = it },
             onDismiss = { editPreset = null },
             onConfirm = { seconds, label ->
                 viewModel.updatePreset(preset, seconds, label)
