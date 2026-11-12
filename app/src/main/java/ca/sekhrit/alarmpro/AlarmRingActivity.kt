@@ -1,5 +1,14 @@
 package ca.sekhrit.alarmpro
 
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.view.KeyEvent
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
@@ -64,6 +73,27 @@ import kotlinx.coroutines.delay
 
 class AlarmRingActivity : ComponentActivity() {
     private var mediaPlayer: MediaPlayer? = null
+    private var shortcutAction: ((String) -> Unit)? = null
+    private var volumeAction = "none"
+    private var shakeAction = "none"
+    private var sensorManager: SensorManager? = null
+    private var lastShake = 0L
+    private val shakeListener = object : SensorEventListener {
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        override fun onSensorChanged(event: SensorEvent) {
+            val v = event.values
+            val magnitude = kotlin.math.sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2])
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (magnitude > 25f && now - lastShake > 2000) { lastShake = now; shortcutAction?.invoke(shakeAction) }
+        }
+    }
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if ((keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) && volumeAction != "none") {
+            if (event?.repeatCount == 0) shortcutAction?.invoke(volumeAction)
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
     private val ringingStoppedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == ACTION_RINGING_STOPPED) finish()
@@ -148,6 +178,19 @@ class AlarmRingActivity : ComponentActivity() {
             .format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()))
             .uppercase(Locale.getDefault())
 
+        val controls = getSharedPreferences("alarmpro_prefs", Context.MODE_PRIVATE)
+        if (ringType == TYPE_ALARM || ringType == TYPE_PREVIEW) {
+            volumeAction = controls.getString("ring_volume_action", "none") ?: "none"
+            shakeAction = controls.getString("ring_shake_action", "none") ?: "none"
+        }
+        var snoozeCallback: () -> Unit = {}
+        var dismissCallback: () -> Unit = {}
+        shortcutAction = { action ->
+            when (action) {
+                "snooze" -> if (snoozeAllowed) snoozeCallback()
+                "dismiss" -> dismissCallback()
+            }
+        }
         setContent {
             AlarmProTheme {
                 DefaultAlarmRingScreen(
@@ -158,15 +201,22 @@ class AlarmRingActivity : ComponentActivity() {
                     scheduledTimeParts = scheduledTimeParts,
                     dayLine = dayLine,
                     showSnooze = (ringType == TYPE_ALARM || ringType == TYPE_PREVIEW) && snoozeAllowed,
-                    onSnooze = {
+                    holdSnooze = controls.getBoolean("ring_hold_snooze", false) && (ringType == TYPE_ALARM || ringType == TYPE_PREVIEW),
+                    holdDismiss = controls.getBoolean("ring_hold_dismiss", false) && (ringType == TYPE_ALARM || ringType == TYPE_PREVIEW),
+                    onSnooze = { snoozeCallback() },
+                    onDismiss = { dismissCallback() }
+                )
+            }
+        }
+        snoozeCallback = {
                         stopEffects()
                         if (ringType == TYPE_ALARM) {
                             AlarmActions.snooze(this@AlarmRingActivity, alarmId)
                         }
                         AlarmRingingService.stop(this@AlarmRingActivity)
                         finish()
-                    },
-                    onDismiss = {
+                    }
+        dismissCallback = {
                         stopEffects()
                         when (ringType) {
                             TYPE_ALARM -> AlarmActions.dismiss(this@AlarmRingActivity, alarmId)
@@ -189,13 +239,16 @@ class AlarmRingActivity : ComponentActivity() {
                         AlarmRingingService.stop(this@AlarmRingActivity)
                         finish()
                     }
-                )
-            }
-        }
     }
 
     override fun onStart() {
         super.onStart()
+        if (shakeAction != "none") {
+            sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+            sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
+                sensorManager?.registerListener(shakeListener, it, SensorManager.SENSOR_DELAY_NORMAL)
+            }
+        }
         ContextCompat.registerReceiver(
             this,
             ringingStoppedReceiver,
@@ -211,6 +264,7 @@ class AlarmRingActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        sensorManager?.unregisterListener(shakeListener)
         unregisterReceiver(ringingStoppedReceiver)
         super.onStop()
     }
@@ -237,6 +291,7 @@ class AlarmRingActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        sensorManager?.unregisterListener(shakeListener)
         stopEffects()
         super.onDestroy()
     }
@@ -303,6 +358,8 @@ private fun DefaultAlarmRingScreen(
     scheduledTimeParts: AlarmTimeParts?,
     dayLine: String,
     showSnooze: Boolean,
+    holdSnooze: Boolean,
+    holdDismiss: Boolean,
     onSnooze: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -409,19 +466,22 @@ private fun DefaultAlarmRingScreen(
         ) {
             if (showSnooze) {
                 RingActionButton(
-                    text = "SNOOZE",
+                    text = if (holdSnooze) "HOLD TO SNOOZE" else "SNOOZE",
+                    hold = holdSnooze,
                     onClick = onSnooze,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 RingActionButton(
-                    text = "DISMISS",
+                    text = if (holdDismiss) "HOLD TO DISMISS" else "DISMISS",
+                    hold = holdDismiss,
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
                 )
             } else {
                 RingActionButton(
-                    text = "DISMISS",
+                    text = if (holdDismiss) "HOLD TO DISMISS" else "DISMISS",
+                    hold = holdDismiss,
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -434,21 +494,29 @@ private fun DefaultAlarmRingScreen(
 private fun RingActionButton(
     text: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hold: Boolean = false
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(RingButtonSurface)
-            .clickable(onClick = onClick),
+            .then(if (!hold) Modifier.clickable(onClick = onClick) else Modifier.pointerInput(onClick) {
+                detectTapGestures(onPress = {
+                    coroutineScope {
+                        val job = launch { delay(3000); onClick() }
+                        try { awaitRelease() } finally { job.cancel() }
+                    }
+                })
+            }),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.Bold,
-            fontSize = 40.sp,
+            fontSize = if (hold) 24.sp else 40.sp,
             letterSpacing = 0.5.sp,
             color = Color.White
         )
