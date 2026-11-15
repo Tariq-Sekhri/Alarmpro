@@ -40,6 +40,7 @@ object NotificationHelper {
     // v4 also restores full-screen eligibility on upgraded physical devices.
     private const val TIMER_CHANNEL = "timer_channel_v4"
     private const val ACTIVE_TIMER_CHANNEL = "active_timer_channel_v1"
+    private const val STOPWATCH_ALERT_CHANNEL = "stopwatch_alert_channel_v1"
     private const val STOPWATCH_MARK_NOTIFICATION_ID = 9002
     private const val STOPWATCH_NOTIFICATION_ID = 9003
 
@@ -474,15 +475,26 @@ object NotificationHelper {
     }
 
     fun showStopwatchMarkNotification(context: Context, targetLabel: String) {
-        vibrate(context)
         if (!canPostNotifications(context)) return
 
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        ensureTimerChannel(notificationManager)
+        // Timer notifications are silent because their ringing service plays audio.
+        // Stopwatch marks have no ringing service, so need their own audible channel.
+        notificationManager.createNotificationChannel(NotificationChannel(
+            STOPWATCH_ALERT_CHANNEL, "Stopwatch alerts", NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Alerts when a stopwatch reaches a selected time"
+            enableVibration(true)
+            setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM),
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            setBypassDnd(notificationManager.isNotificationPolicyAccessGranted())
+        })
 
         val silent = SettingsRepository(context).load().silentNotifications
-        val notification = NotificationCompat.Builder(context, TIMER_CHANNEL)
+        val notification = NotificationCompat.Builder(context, STOPWATCH_ALERT_CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Stopwatch alert")
             .setContentText("Reached $targetLabel")

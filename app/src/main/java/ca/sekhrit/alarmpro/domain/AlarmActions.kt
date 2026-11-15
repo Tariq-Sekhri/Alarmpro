@@ -7,10 +7,10 @@ import ca.sekhrit.alarmpro.data.SettingsRepository
 import ca.sekhrit.alarmpro.data.isSnoozeAllowed
 import ca.sekhrit.alarmpro.data.resolveSnoozeMinutes
 import ca.sekhrit.alarmpro.data.shouldDeleteOnDismiss
+import ca.sekhrit.alarmpro.data.withNextOccurrenceSkipped
 import ca.sekhrit.alarmpro.receiver.AlarmScheduler
 import ca.sekhrit.alarmpro.receiver.NotificationHelper
 import ca.sekhrit.alarmpro.receiver.WakeCheckScheduler
-import ca.sekhrit.alarmpro.util.RepeatCalculator
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -43,9 +43,9 @@ object AlarmActions {
             return
         }
 
-        val skipDay = RepeatCalculator.nextUnskippedTriggerDate(alarm).toEpochDay()
-        val updated = alarm.copy(skipUntilEpochDay = skipDay, snoozedUntilEpochMillis = null)
+        val updated = alarm.withNextOccurrenceSkipped()
         repository.saveAlarms(alarms.map { if (it.id == alarmId) updated else it })
+        scheduler.cancel(alarmId)
         scheduler.schedule(updated)
         NotificationHelper.cancelAlarmNotification(context, alarmId)
         NotificationHelper.cancelUpcomingNotification(context, alarmId)

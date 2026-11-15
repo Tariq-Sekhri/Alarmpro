@@ -8,7 +8,6 @@ import ca.sekhrit.alarmpro.data.StopwatchAlertPresetRepository
 import ca.sekhrit.alarmpro.data.StopwatchRuntimeState
 import ca.sekhrit.alarmpro.data.StopwatchStateRepository
 import ca.sekhrit.alarmpro.receiver.NotificationHelper
-import ca.sekhrit.alarmpro.util.TimeUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,13 +24,7 @@ data class LapEntry(
     val totalTimeMs: Long
 )
 
-data class StopwatchMark(
-    val id: String = UUID.randomUUID().toString(),
-    val targetMs: Long,
-    val triggered: Boolean = false
-) {
-    val label: String get() = TimeUtils.formatDuration(targetMs / 1000L)
-}
+typealias StopwatchMark = ca.sekhrit.alarmpro.data.StopwatchMark
 
 data class StopwatchAlertEvent(
     val markId: String,
@@ -108,20 +101,17 @@ class StopwatchViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun checkMarks(elapsed: Long) {
-        val pending = _state.value.marks.filter { !it.triggered && elapsed >= it.targetMs }
-        if (pending.isEmpty()) return
-
-        val triggeredMark = pending.minByOrNull { it.targetMs } ?: return
-        val updatedMarks = _state.value.marks.map {
-            if (it.id == triggeredMark.id) it.copy(triggered = true) else it
+        if (_state.value.marks.none { !it.triggered && elapsed >= it.targetMs }) return
+        stateRepository.claimDueMarks(stopwatchId).forEach { mark ->
+            NotificationHelper.showStopwatchMarkNotification(getApplication(), mark.label)
+            onMarkTriggered(mark)
         }
+    }
+
+    fun onMarkTriggered(mark: StopwatchMark) {
         _state.value = _state.value.copy(
-            marks = updatedMarks,
-            alertEvent = StopwatchAlertEvent(triggeredMark.id, triggeredMark.label)
-        )
-        NotificationHelper.showStopwatchMarkNotification(
-            getApplication(),
-            triggeredMark.label
+            marks = stateRepository.loadMarks(stopwatchId),
+            alertEvent = StopwatchAlertEvent(mark.id, mark.label)
         )
     }
 
@@ -198,12 +188,7 @@ class StopwatchViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun addMarkAtSeconds(totalSeconds: Int) {
         if (totalSeconds <= 0) return
-        val targetMs = totalSeconds * 1000L
-        if (_state.value.marks.any { it.targetMs == targetMs }) return
-        _state.value = _state.value.copy(
-            marks = (_state.value.marks + StopwatchMark(targetMs = targetMs))
-                .sortedBy { it.targetMs }
-        )
+        addMarkFromMs(totalSeconds * 1000L)
     }
 
     fun addCustomMark(hours: Int, minutes: Int, seconds: Int) {
@@ -218,6 +203,7 @@ class StopwatchViewModel(application: Application) : AndroidViewModel(applicatio
             marks = (_state.value.marks + StopwatchMark(targetMs = targetMs))
                 .sortedBy { it.targetMs }
         )
+        stateRepository.saveMarks(stopwatchId, _state.value.marks)
         checkMarks(currentElapsedMs())
     }
 
@@ -225,6 +211,7 @@ class StopwatchViewModel(application: Application) : AndroidViewModel(applicatio
         _state.value = _state.value.copy(
             marks = _state.value.marks.filter { it.id != id }
         )
+        stateRepository.saveMarks(stopwatchId, _state.value.marks)
     }
 
     fun acknowledgeAlert() {
@@ -261,7 +248,8 @@ class StopwatchViewModel(application: Application) : AndroidViewModel(applicatio
         startElapsedRealtime = if (runtime.isRunning) SystemClock.elapsedRealtime() else 0L
         _state.value = _state.value.copy(
             elapsedMs = accumulatedMs,
-            isRunning = runtime.isRunning
+            isRunning = runtime.isRunning,
+            marks = stateRepository.loadMarks(stopwatchId)
         )
         if (runtime.isRunning) {
             ensureTicker()
@@ -285,7 +273,6 @@ class StopwatchViewModel(application: Application) : AndroidViewModel(applicatio
         tickJob?.cancel()
         instances.remove(stopwatchId)
         presetRepository.close()
-        NotificationHelper.cancelActiveStopwatchNotification(getApplication(), stopwatchId)
         super.onCleared()
     }
 

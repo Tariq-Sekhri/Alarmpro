@@ -58,6 +58,9 @@ object BackupRestore {
             val timerRepo = TimerRepository(context)
             val timerScheduler = TimerScheduler(context)
             timerRepo.loadAll().forEach { timer -> timerScheduler.cancel(timer.id) }
+            val stopwatches = ca.sekhrit.alarmpro.data.StopwatchStateRepository(context)
+            val stopwatchScheduler = ca.sekhrit.alarmpro.receiver.StopwatchAlertScheduler(context)
+            stopwatches.sessionIds().forEach { stopwatchScheduler.cancel(it) }
 
             preferenceFiles.forEach { name ->
                 val preferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
@@ -76,6 +79,7 @@ object BackupRestore {
                 }
             }
 
+            stopwatches.sessionIds().forEach { stopwatches.reschedule(it) }
             true
         } catch (e: Exception) {
             Log.e("BackupRestore", "Error importing data", e)

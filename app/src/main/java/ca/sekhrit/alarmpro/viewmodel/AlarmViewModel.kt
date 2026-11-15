@@ -1,6 +1,7 @@
 package ca.sekhrit.alarmpro.viewmodel
 
 import ca.sekhrit.alarmpro.data.withRepeatSchedule
+import ca.sekhrit.alarmpro.data.withNextOccurrenceSkipped
 
 
 
@@ -336,27 +337,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
 
     fun skipNextAlarm(alarm: Alarm) {
-
-        if (!alarm.isEnabled) return
-
-        val now = java.time.LocalDateTime.now()
-
-        val updated = if (RepeatCalculator.hasSkipScheduled(alarm, now)) {
-
-            alarm.copy(skipUntilEpochDay = null)
-
-        } else {
-
-            val skipDay = RepeatCalculator.nextUnskippedTriggerDate(alarm, now).toEpochDay()
-
-            alarm.copy(skipUntilEpochDay = skipDay)
-
-        }
-
-        persistAlarms(_alarms.value.map { if (it.id == alarm.id) updated else it })
-
-        reschedule(updated)
-
+        skipNextAlarms(setOf(alarm.id))
     }
 
 
@@ -485,41 +466,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun skipNextGroup(groupId: String) {
-
-        val now = java.time.LocalDateTime.now()
-
-        val members = _alarms.value.filter { it.groupId == groupId && it.isEnabled }
-
-        if (members.isEmpty()) return
-
-        val cancelAllSkips = members.all { RepeatCalculator.hasSkipScheduled(it, now) }
-
-        val updatedAlarms = _alarms.value.map { alarm ->
-
-            if (alarm.groupId != groupId || !alarm.isEnabled) return@map alarm
-
-            if (cancelAllSkips) {
-
-                alarm.copy(skipUntilEpochDay = null)
-
-            } else if (!RepeatCalculator.hasSkipScheduled(alarm, now)) {
-
-                val skipDay = RepeatCalculator.nextUnskippedTriggerDate(alarm, now).toEpochDay()
-
-                alarm.copy(skipUntilEpochDay = skipDay)
-
-            } else {
-
-                alarm
-
-            }
-
-        }
-
-        persistAlarms(updatedAlarms)
-
-        updatedAlarms.filter { it.groupId == groupId && it.isEnabled }.forEach { reschedule(it) }
-
+        skipNextAlarms(_alarms.value.filter { it.groupId == groupId }.map { it.id }.toSet())
     }
 
 
@@ -563,20 +510,25 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         val now = java.time.LocalDateTime.now()
         val selected = _alarms.value.filter { it.id in alarmIds && it.isEnabled }
         if (selected.isEmpty()) return
+        val selectedIds = selected.map { it.id }.toSet()
         val cancelAll = selected.all { RepeatCalculator.hasSkipScheduled(it, now) }
         val updated = _alarms.value.map { alarm ->
             if (alarm.id !in alarmIds || !alarm.isEnabled) return@map alarm
             if (cancelAll) {
                 alarm.copy(skipUntilEpochDay = null)
             } else if (!RepeatCalculator.hasSkipScheduled(alarm, now)) {
-                val skipDay = RepeatCalculator.nextUnskippedTriggerDate(alarm, now).toEpochDay()
-                alarm.copy(skipUntilEpochDay = skipDay)
+                alarm.withNextOccurrenceSkipped(now)
             } else {
                 alarm
             }
         }
         persistAlarms(updated)
-        updated.filter { it.id in alarmIds && it.isEnabled }.forEach { reschedule(it) }
+        updated.filter { it.id in selectedIds }.forEach {
+            // A snooze has its own PendingIntent; replacing the regular alarm
+            // alone leaves that old wakeup armed.
+            scheduler.cancel(it)
+            reschedule(it)
+        }
     }
 
     fun assignAlarmsToGroup(alarmIds: Set<String>, groupId: String) {

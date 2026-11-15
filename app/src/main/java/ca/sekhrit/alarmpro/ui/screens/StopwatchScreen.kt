@@ -451,7 +451,7 @@ fun StopwatchScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Get alerted when the stopwatch reaches a target time",
+                    text = if (state.marks.isEmpty()) "Tap a time to set an alert" else "Alerts use total stopwatch time",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
