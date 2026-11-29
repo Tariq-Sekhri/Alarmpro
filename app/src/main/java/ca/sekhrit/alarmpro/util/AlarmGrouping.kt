@@ -67,13 +67,15 @@ object AlarmGrouping {
         sortByNextTrigger: Boolean = true,
         activeAlarmsFirst: Boolean = false
     ): List<ListEntry> {
-        val groupedIds = alarms.mapNotNull { it.groupId }.toSet()
+        val activeAlarms = alarms.filterNot { it.isArchived }
+        val knownGroupIds = groups.map { it.id }.toSet()
+        val groupedIds = activeAlarms.mapNotNull { it.groupId }.filter { it in knownGroupIds }.toSet()
         val sections = mutableListOf<ListSection>()
 
         groups
             .filter { it.id in groupedIds }
             .forEach { group ->
-                val labelMembers = membersOf(group.id, alarms)
+                val labelMembers = membersOf(group.id, activeAlarms)
                 if (labelMembers.isEmpty()) return@forEach
                 val displayMembers = sortAlarms(
                     labelMembers,
@@ -93,8 +95,8 @@ object AlarmGrouping {
                 )
             }
 
-        alarms
-            .filter { it.groupId == null }
+        activeAlarms
+            .filter { it.groupId == null || it.groupId !in knownGroupIds }
             .forEach { alarm ->
                 sections += ListSection.UngroupedAlarm(
                     alarm = alarm,
@@ -106,7 +108,7 @@ object AlarmGrouping {
         sections.sortedBy { it.sortKey }.forEach { section ->
             when (section) {
                 is ListSection.GroupSection -> {
-                    val labelMembers = membersOf(section.group.id, alarms)
+                    val labelMembers = membersOf(section.group.id, activeAlarms)
                     entries += ListEntry.GroupHeader(
                         group = section.group,
                         alarms = labelMembers,
@@ -132,6 +134,99 @@ object AlarmGrouping {
                 }
             }
         }
+
+        return entries
+    }
+
+    private sealed interface ArchivedSection {
+        val archivedAtEpochMillis: Long
+        val earliestTimeOfDay: Int
+
+        data class GroupSection(
+            val group: AlarmGroup,
+            val members: List<Alarm>,
+            override val archivedAtEpochMillis: Long,
+            override val earliestTimeOfDay: Int
+        ) : ArchivedSection
+
+        data class UngroupedAlarm(
+            val alarm: Alarm,
+            override val archivedAtEpochMillis: Long,
+            override val earliestTimeOfDay: Int
+        ) : ArchivedSection
+    }
+
+    fun buildArchivedListEntries(
+        alarms: List<Alarm>,
+        groups: List<AlarmGroup>,
+        collapsedGroupIds: Set<String> = emptySet()
+    ): List<ListEntry> {
+        val archivedAlarms = alarms.filter { it.isArchived }
+        if (archivedAlarms.isEmpty()) return emptyList()
+
+        val knownGroupIds = groups.map { it.id }.toSet()
+        val groupedIds = archivedAlarms.mapNotNull { it.groupId }.filter { it in knownGroupIds }.toSet()
+        val sections = mutableListOf<ArchivedSection>()
+
+        groups
+            .filter { it.id in groupedIds }
+            .forEach { group ->
+                val members = membersOf(group.id, archivedAlarms)
+                if (members.isEmpty()) return@forEach
+                sections += ArchivedSection.GroupSection(
+                    group = group,
+                    members = members,
+                    archivedAtEpochMillis = members.maxOf { it.archivedAtEpochMillis ?: 0L },
+                    earliestTimeOfDay = members.minOf { it.time.toSecondOfDay() }
+                )
+            }
+
+        archivedAlarms
+            .filter { it.groupId == null || it.groupId !in knownGroupIds }
+            .sortedBy { it.time.toSecondOfDay() }
+            .forEach { alarm ->
+                sections += ArchivedSection.UngroupedAlarm(
+                    alarm = alarm,
+                    archivedAtEpochMillis = alarm.archivedAtEpochMillis ?: 0L,
+                    earliestTimeOfDay = alarm.time.toSecondOfDay()
+                )
+            }
+
+        val entries = mutableListOf<ListEntry>()
+        sections
+            .sortedWith(
+                compareByDescending<ArchivedSection> { it.archivedAtEpochMillis }
+                    .thenBy { it.earliestTimeOfDay }
+            )
+            .forEach { section ->
+                when (section) {
+                    is ArchivedSection.GroupSection -> {
+                        val isCollapsed = section.group.id in collapsedGroupIds
+                        entries += ListEntry.GroupHeader(
+                            group = section.group.copy(isCollapsed = isCollapsed),
+                            alarms = section.members,
+                            allEnabled = false,
+                            skipScheduledCount = 0
+                        )
+                        if (!isCollapsed) {
+                            section.members.forEach { alarm ->
+                                entries += ListEntry.AlarmRow(
+                                    alarm = alarm,
+                                    group = section.group,
+                                    indexInGroup = indexInGroup(alarm, section.members)
+                                )
+                            }
+                        }
+                    }
+                    is ArchivedSection.UngroupedAlarm -> {
+                        entries += ListEntry.AlarmRow(
+                            alarm = section.alarm,
+                            group = null,
+                            indexInGroup = null
+                        )
+                    }
+                }
+            }
 
         return entries
     }

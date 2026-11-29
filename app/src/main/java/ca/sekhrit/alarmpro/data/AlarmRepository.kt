@@ -42,6 +42,8 @@ class AlarmRepository(context: Context) {
                     put("soundUri", alarm.soundUri.orEmpty())
                     put("groupId", alarm.groupId.orEmpty())
                     put("createdEpochDay", alarm.createdEpochDay)
+                    put("archived", alarm.isArchived)
+                    put("archivedAtEpochMillis", alarm.archivedAtEpochMillis ?: -1L)
                     put("repeat", serializeRepeat(alarm.repeat))
                 }
             )
@@ -74,7 +76,9 @@ class AlarmRepository(context: Context) {
                         skipUntilEpochDay = item.optLong("skipUntilEpochDay", -1).let { if (it < 0) null else it },
                         soundUri = item.optString("soundUri", "").ifBlank { null },
                         groupId = item.optString("groupId", "").ifBlank { null },
-                        createdEpochDay = item.optLong("createdEpochDay", LocalDate.now().toEpochDay())
+                        createdEpochDay = item.optLong("createdEpochDay", LocalDate.now().toEpochDay()),
+                        isArchived = item.optBoolean("archived", false),
+                        archivedAtEpochMillis = item.optLong("archivedAtEpochMillis", -1L).let { if (it < 0L) null else it }
         )
     }
 

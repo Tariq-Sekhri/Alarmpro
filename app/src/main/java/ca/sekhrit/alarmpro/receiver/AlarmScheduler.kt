@@ -15,7 +15,7 @@ class AlarmScheduler(private val context: Context) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
     fun schedule(alarm: Alarm) {
-        if (!alarm.isEnabled) {
+        if (!alarm.isEnabled || alarm.isArchived) {
             cancel(alarm)
             return
         }
@@ -36,6 +36,10 @@ class AlarmScheduler(private val context: Context) {
     }
 
     fun scheduleSnooze(alarm: Alarm, snoozeMinutes: Int) {
+        if (!alarm.isEnabled || alarm.isArchived) {
+            cancel(alarm)
+            return
+        }
         val triggerAt = System.currentTimeMillis() + snoozeMinutes * 60_000L
         cancelUpcoming(alarm)
         scheduleInternal(

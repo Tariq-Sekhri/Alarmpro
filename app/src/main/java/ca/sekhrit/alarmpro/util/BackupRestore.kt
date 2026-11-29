@@ -72,7 +72,7 @@ object BackupRestore {
             }
 
             // Recreate scheduled work from the imported alarm and timer data.
-            alarmRepo.loadAlarms().filter { it.isEnabled }.forEach { alarmScheduler.schedule(it) }
+            alarmRepo.loadAlarms().filter { it.isEnabled && !it.isArchived }.forEach { alarmScheduler.schedule(it) }
             timerRepo.loadAll().forEach { timer ->
                 if (timer.isRunning && timer.endTimeMillis > 0) {
                     timerScheduler.schedule(timer.id, timer.endTimeMillis, timer.label, timer.totalSeconds)

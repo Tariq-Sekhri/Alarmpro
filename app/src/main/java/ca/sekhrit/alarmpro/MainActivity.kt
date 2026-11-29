@@ -61,6 +61,7 @@ import ca.sekhrit.alarmpro.ui.components.AppBottomBar
 import ca.sekhrit.alarmpro.ui.RequestAppPermissions
 import ca.sekhrit.alarmpro.ui.screens.AlarmEditScreen
 import ca.sekhrit.alarmpro.ui.screens.AlarmScreen
+import ca.sekhrit.alarmpro.ui.screens.ArchivedAlarmsScreen
 import ca.sekhrit.alarmpro.ui.screens.ClockScreen
 import ca.sekhrit.alarmpro.ui.screens.DefaultAlarmSettingsScreen
 import ca.sekhrit.alarmpro.ui.screens.GeneralSettingsScreen
@@ -710,6 +711,7 @@ fun MainScreen(
                             onOpenSettings = { navController.navigate("settings") },
                             onCreateAlarm = { navController.navigate("alarm/edit") },
                             onEditAlarm = { alarmId -> navController.navigate("alarm/edit/$alarmId") },
+                            onOpenArchive = { navController.navigate("alarm/archive") },
                             viewModel = alarmViewModel
                         )
                         1 -> TimerScreen(onOpenSettings = { navController.navigate("settings") }, viewModel = timerViewModel, settingsViewModel = alarmViewModel)
@@ -737,6 +739,12 @@ fun MainScreen(
             composable("alarm/edit") {
                 AlarmEditScreen(
                     alarmId = null,
+                    onBack = { navController.popBackStack() },
+                    viewModel = alarmViewModel
+                )
+            }
+            composable("alarm/archive") {
+                ArchivedAlarmsScreen(
                     onBack = { navController.popBackStack() },
                     viewModel = alarmViewModel
                 )

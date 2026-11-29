@@ -1,5 +1,7 @@
 package ca.sekhrit.alarmpro.viewmodel
 
+import ca.sekhrit.alarmpro.data.archived
+import ca.sekhrit.alarmpro.data.unarchived
 import ca.sekhrit.alarmpro.data.withRepeatSchedule
 import ca.sekhrit.alarmpro.data.withNextOccurrenceSkipped
 
@@ -26,6 +28,8 @@ import ca.sekhrit.alarmpro.data.RepeatType
 import ca.sekhrit.alarmpro.data.SettingsRepository
 
 import ca.sekhrit.alarmpro.receiver.AlarmScheduler
+
+import ca.sekhrit.alarmpro.receiver.NotificationHelper
 
 import ca.sekhrit.alarmpro.util.RepeatCalculator
 
@@ -76,7 +80,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
 
-        _alarms.value.filter { it.isEnabled }.forEach { scheduler.schedule(it) }
+        _alarms.value.filter { it.isEnabled && !it.isArchived }.forEach { scheduler.schedule(it) }
 
         cleanupEmptyGroups()
 
@@ -90,7 +94,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
             val now = java.time.LocalDateTime.now()
 
-            return _alarms.value.sortedWith(
+            return _alarms.value.filterNot { it.isArchived }.sortedWith(
 
                 compareBy<Alarm> { !it.isEnabled }
 
@@ -136,7 +140,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun reschedule(alarm: Alarm) {
 
-        if (alarm.isEnabled) scheduler.schedule(alarm) else scheduler.cancel(alarm)
+        if (alarm.isEnabled && !alarm.isArchived) scheduler.schedule(alarm) else scheduler.cancel(alarm)
 
     }
 
@@ -266,11 +270,21 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
         }
 
-        val normalized = if (updated.isEnabled) normalizeOneTimeAlarm(updated) else updated
+        val sanitized = if (updated.isArchived) {
+            updated.copy(
+                isEnabled = false,
+                skipUntilEpochDay = null,
+                snoozedUntilEpochMillis = null
+            )
+        } else {
+            updated
+        }
+
+        val normalized = if (sanitized.isEnabled && !sanitized.isArchived) normalizeOneTimeAlarm(sanitized) else sanitized
 
         persistAlarms(_alarms.value.map { if (it.id == normalized.id) normalized else it })
 
-        if (normalized.isEnabled) {
+        if (normalized.isEnabled && !normalized.isArchived) {
 
             scheduler.schedule(normalized)
 
@@ -283,6 +297,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
 
     fun toggleAlarm(alarm: Alarm) {
+        if (alarm.isArchived) return
 
         val updated = if (alarm.isEnabled) {
             alarm.copy(isEnabled = false)
@@ -320,7 +335,9 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
             snoozedUntilEpochMillis = null,
 
-            label = ""
+            label = "",
+            isArchived = false,
+            archivedAtEpochMillis = null
 
         )
 
@@ -350,7 +367,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
         persistAlarms(_alarms.value.map { if (it.id == alarm.id) updated else it })
 
-        if (updated.isEnabled) {
+        if (updated.isEnabled && !updated.isArchived) {
 
             scheduler.schedule(updated)
 
@@ -392,11 +409,12 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteGroup(groupId: String) {
 
-        _alarms.value.filter { it.groupId == groupId }.forEach { scheduler.cancel(it) }
+        _alarms.value.filter { it.groupId == groupId && !it.isArchived }.forEach { scheduler.cancel(it) }
 
-        persistGroups(_groups.value.filter { it.id != groupId })
+        // Keep group metadata if archived alarms still belong to this groupId.
 
-        persistAlarms(_alarms.value.filter { it.groupId != groupId })
+        persistAlarms(_alarms.value.filterNot { it.groupId == groupId && !it.isArchived })
+        cleanupEmptyGroups()
 
     }
 
@@ -404,9 +422,10 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
     fun ungroupGroup(groupId: String) {
 
-        persistGroups(_groups.value.filter { it.id != groupId })
+        // Keep group metadata if archived alarms still belong to this groupId.
 
-        persistAlarms(_alarms.value.map { if (it.groupId == groupId) it.copy(groupId = null) else it })
+        persistAlarms(_alarms.value.map { if (it.groupId == groupId && !it.isArchived) it.copy(groupId = null) else it })
+        cleanupEmptyGroups()
 
     }
 
@@ -430,7 +449,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleGroupEnabled(groupId: String) {
 
-        val members = _alarms.value.filter { it.groupId == groupId }
+        val members = _alarms.value.filter { it.groupId == groupId && !it.isArchived }
 
         if (members.isEmpty()) return
 
@@ -438,7 +457,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
         val updatedAlarms = _alarms.value.map { alarm ->
 
-            if (alarm.groupId != groupId) alarm
+            if (alarm.groupId != groupId || alarm.isArchived) alarm
             else if (enableAll) retargetOneTimeAlarm(alarm).copy(isEnabled = true)
             else alarm.copy(isEnabled = false)
 
@@ -446,7 +465,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
         persistAlarms(updatedAlarms)
 
-        updatedAlarms.filter { it.groupId == groupId }.forEach { reschedule(it) }
+        updatedAlarms.filter { it.groupId == groupId && !it.isArchived }.forEach { reschedule(it) }
 
     }
 
@@ -455,18 +474,18 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     fun setGroupRepeat(groupId: String, repeat: RepeatSchedule) {
         if (_groups.value.none { it.id == groupId }) return
         val updated = _alarms.value.map { alarm ->
-            if (alarm.groupId != groupId) alarm
+            if (alarm.groupId != groupId || alarm.isArchived) alarm
             else normalizeOneTimeAlarm(alarm.withRepeatSchedule(repeat))
         }
         persistAlarms(updated)
-        updated.filter { it.groupId == groupId }.forEach {
+        updated.filter { it.groupId == groupId && !it.isArchived }.forEach {
             scheduler.cancel(it)
             reschedule(it)
         }
     }
 
     fun skipNextGroup(groupId: String) {
-        skipNextAlarms(_alarms.value.filter { it.groupId == groupId }.map { it.id }.toSet())
+        skipNextAlarms(_alarms.value.filter { it.groupId == groupId && !it.isArchived }.map { it.id }.toSet())
     }
 
 
@@ -485,6 +504,67 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         assignAlarmToGroup(alarmId, null)
     }
 
+    fun archiveAlarm(alarm: Alarm) = archiveAlarms(setOf(alarm.id))
+
+    fun archiveAlarms(alarmIds: Set<String>) {
+        if (alarmIds.isEmpty()) return
+        val targets = _alarms.value.filter { it.id in alarmIds && !it.isArchived }
+        if (targets.isEmpty()) return
+        val targetIds = targets.map { it.id }.toSet()
+        val archivedAt = System.currentTimeMillis()
+        targets.forEach {
+            scheduler.cancel(it)
+            NotificationHelper.cancelAlarmNotification(getApplication(), it.id)
+        }
+        persistAlarms(_alarms.value.map { if (it.id in targetIds) it.archived(archivedAt) else it })
+    }
+
+    fun archiveGroup(groupId: String) {
+        archiveAlarms(_alarms.value.filter { it.groupId == groupId && !it.isArchived }.map { it.id }.toSet())
+    }
+
+    fun unarchiveAlarm(alarm: Alarm) = unarchiveAlarms(setOf(alarm.id))
+
+    fun unarchiveAlarms(alarmIds: Set<String>, enableAlarmIds: Set<String> = emptySet()) {
+        if (alarmIds.isEmpty()) return
+        val targetIds = _alarms.value.filter { it.id in alarmIds && it.isArchived }.map { it.id }.toSet()
+        if (targetIds.isEmpty()) return
+        val updated = _alarms.value.map { alarm ->
+            if (alarm.id !in targetIds) {
+                alarm
+            } else {
+                val restored = alarm.unarchived()
+                if (alarm.id in enableAlarmIds) {
+                    retargetOneTimeAlarm(restored).copy(isEnabled = true)
+                } else {
+                    restored
+                }
+            }
+        }
+        persistAlarms(updated)
+        if (enableAlarmIds.isNotEmpty()) {
+            updated.filter { it.id in targetIds && it.isEnabled }.forEach { reschedule(it) }
+        }
+    }
+
+    fun unarchiveGroup(groupId: String, enableAlarmIds: Set<String> = emptySet()) {
+        unarchiveAlarms(
+            _alarms.value.filter { it.groupId == groupId && it.isArchived }.map { it.id }.toSet(),
+            enableAlarmIds
+        )
+    }
+
+    fun deleteArchivedGroup(groupId: String) {
+        val targets = _alarms.value.filter { it.groupId == groupId && it.isArchived }
+        if (targets.isEmpty()) return
+        targets.forEach {
+            scheduler.cancel(it)
+            NotificationHelper.cancelAlarmNotification(getApplication(), it.id)
+        }
+        persistAlarms(_alarms.value.filterNot { it.groupId == groupId && it.isArchived })
+        cleanupEmptyGroups()
+    }
+
     fun deleteAlarms(alarmIds: Set<String>) {
         if (alarmIds.isEmpty()) return
         alarmIds.forEach { id ->
@@ -497,23 +577,23 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     fun setAlarmsEnabled(alarmIds: Set<String>, enabled: Boolean) {
         if (alarmIds.isEmpty()) return
         val updated = _alarms.value.map { alarm ->
-            if (alarm.id !in alarmIds) alarm
+            if (alarm.id !in alarmIds || alarm.isArchived) alarm
             else if (enabled && !alarm.isEnabled) retargetOneTimeAlarm(alarm).copy(isEnabled = true)
             else alarm.copy(isEnabled = enabled)
         }
         persistAlarms(updated)
-        updated.filter { it.id in alarmIds }.forEach { reschedule(it) }
+        updated.filter { it.id in alarmIds && !it.isArchived }.forEach { reschedule(it) }
     }
 
     fun skipNextAlarms(alarmIds: Set<String>) {
         if (alarmIds.isEmpty()) return
         val now = java.time.LocalDateTime.now()
-        val selected = _alarms.value.filter { it.id in alarmIds && it.isEnabled }
+        val selected = _alarms.value.filter { it.id in alarmIds && it.isEnabled && !it.isArchived }
         if (selected.isEmpty()) return
         val selectedIds = selected.map { it.id }.toSet()
         val cancelAll = selected.all { RepeatCalculator.hasSkipScheduled(it, now) }
         val updated = _alarms.value.map { alarm ->
-            if (alarm.id !in alarmIds || !alarm.isEnabled) return@map alarm
+            if (alarm.id !in alarmIds || !alarm.isEnabled || alarm.isArchived) return@map alarm
             if (cancelAll) {
                 alarm.copy(skipUntilEpochDay = null)
             } else if (!RepeatCalculator.hasSkipScheduled(alarm, now)) {
@@ -539,10 +619,10 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
             }
         )
         val updated = _alarms.value.map { alarm ->
-            if (alarm.id in alarmIds) alarm.copy(groupId = groupId) else alarm
+            if (alarm.id in alarmIds && !alarm.isArchived) alarm.copy(groupId = groupId) else alarm
         }
         persistAlarms(updated)
-        updated.filter { it.id in alarmIds && it.isEnabled }.forEach { reschedule(it) }
+        updated.filter { it.id in alarmIds && it.isEnabled && !it.isArchived }.forEach { reschedule(it) }
     }
 
     fun groupAlarms(alarmIds: Set<String>, groupLabel: String): AlarmGroup {
@@ -553,10 +633,10 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
             }
         )
         val updated = _alarms.value.map { alarm ->
-            if (alarm.id in alarmIds) alarm.copy(groupId = group.id) else alarm
+            if (alarm.id in alarmIds && !alarm.isArchived) alarm.copy(groupId = group.id) else alarm
         }
         persistAlarms(updated)
-        updated.filter { it.id in alarmIds && it.isEnabled }.forEach { reschedule(it) }
+        updated.filter { it.id in alarmIds && it.isEnabled && !it.isArchived }.forEach { reschedule(it) }
         return group
     }
 
@@ -565,7 +645,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         _settings.value = settings
         settingsRepository.save(settings)
         if (upcomingChanged) {
-            _alarms.value.filter { it.isEnabled }.forEach { reschedule(it) }
+            _alarms.value.filter { it.isEnabled && !it.isArchived }.forEach { reschedule(it) }
         }
     }
 

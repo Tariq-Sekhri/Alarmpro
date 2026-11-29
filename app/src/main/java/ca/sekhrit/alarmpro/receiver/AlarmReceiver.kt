@@ -59,7 +59,7 @@ class AlarmReceiver : BroadcastReceiver() {
             }
             ACTION_WAKE_CHECK -> {
                 val alarmId = intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_ID) ?: return
-                val alarm = AlarmRepository(context).loadAlarms().find { it.id == alarmId && it.isEnabled } ?: return
+                val alarm = AlarmRepository(context).loadAlarms().find { it.id == alarmId && it.isEnabled && !it.isArchived } ?: return
                 WakeCheckScheduler(context).scheduleTimeout(alarmId, alarm.wakeCheckResponseMinutes)
                 val showingOverlay = WakeCheckOverlay.showIfDisplayIsAwake(context, alarmId)
                 if (!showingOverlay) {
@@ -112,7 +112,7 @@ class AlarmReceiver : BroadcastReceiver() {
     private fun handleUpcomingAlarm(context: Context, intent: Intent) {
         val alarmId = intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_ID) ?: return
         val alarm = AlarmRepository(context).loadAlarms()
-            .find { it.id == alarmId && it.isEnabled } ?: run {
+            .find { it.id == alarmId && it.isEnabled && !it.isArchived } ?: run {
             AlarmScheduler(context).cancel(alarmId)
             NotificationHelper.cancelUpcomingNotification(context, alarmId)
             return
@@ -162,7 +162,7 @@ class AlarmReceiver : BroadcastReceiver() {
             val settings = SettingsRepository(context).load()
             val alarms = AlarmRepository(context).loadAlarms()
             val alarm = alarms.find { it.id == alarmId }
-            if (alarm == null || !alarm.isEnabled) {
+            if (alarm == null || !alarm.isEnabled || alarm.isArchived) {
                 AlarmScheduler(context).cancel(alarmId)
                 NotificationHelper.cancelAlarmNotification(context, alarmId)
                 return null
@@ -170,7 +170,8 @@ class AlarmReceiver : BroadcastReceiver() {
             val group = alarm.groupId?.let { groupId ->
                 AlarmGroupRepository(context).loadGroups().find { it.id == groupId }
             }
-            val members = alarm.groupId?.let { AlarmGrouping.membersOf(it, alarms) }.orEmpty()
+            val activeAlarms = alarms.filterNot { it.isArchived }
+            val members = alarm.groupId?.let { AlarmGrouping.membersOf(it, activeAlarms) }.orEmpty()
             val spokenLabel = alarm.let {
                 AlarmGrouping.effectiveLabel(
                     it,

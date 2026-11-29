@@ -92,6 +92,11 @@ fun AlarmEditScreen(
     val groups by viewModel.groups.collectAsState()
     val context = LocalContext.current
     val existing = alarmId?.let { id -> alarms.find { it.id == id } }
+    val activeAlarms = remember(alarms) { alarms.filterNot { it.isArchived } }
+    val availableGroups = remember(groups, activeAlarms, existing) {
+        val ids = activeAlarms.mapNotNull { it.groupId }.toSet() + listOfNotNull(existing?.groupId)
+        groups.filter { it.id in ids }
+    }
     val existingRepeat = existing?.repeat
     val initialTime = existing?.time ?: LocalTime.now().plusMinutes(1).withSecond(0).withNano(0)
 
@@ -189,13 +194,13 @@ fun AlarmEditScreen(
         previewNowMillis
     )
 
-    val defaultLabelPreview = remember(selectedGroupId, createNewGroup, newGroupName, groups, alarms, existing?.id) {
+    val defaultLabelPreview = remember(selectedGroupId, createNewGroup, newGroupName, availableGroups, activeAlarms, existing?.id) {
         val groupLabel = when {
             createNewGroup && newGroupName.isNotBlank() -> newGroupName.trim()
-            selectedGroupId != null -> groups.find { it.id == selectedGroupId }?.label
+            selectedGroupId != null -> availableGroups.find { it.id == selectedGroupId }?.label
             else -> null
         } ?: return@remember null
-        val members = selectedGroupId?.let { AlarmGrouping.membersOf(it, alarms) }.orEmpty()
+        val members = selectedGroupId?.let { AlarmGrouping.membersOf(it, activeAlarms) }.orEmpty()
         val index = if (existing != null && existing.groupId == selectedGroupId) {
             AlarmGrouping.indexInGroup(existing, members) ?: members.size
         } else {
@@ -547,7 +552,7 @@ fun AlarmEditScreen(
                 val selectedGroupLabel = when {
                     createNewGroup -> "New group"
                     selectedGroupId == null -> "No group"
-                    else -> groups.find { it.id == selectedGroupId }?.label ?: "No group"
+                    else -> availableGroups.find { it.id == selectedGroupId }?.label ?: "No group"
                 }
                 ExposedDropdownMenuBox(
                     expanded = groupMenuExpanded,
@@ -578,7 +583,7 @@ fun AlarmEditScreen(
                                 groupMenuExpanded = false
                             }
                         )
-                        groups.forEach { group ->
+                        availableGroups.forEach { group ->
                             DropdownMenuItem(
                                 text = { Text(group.label) },
                                 onClick = {

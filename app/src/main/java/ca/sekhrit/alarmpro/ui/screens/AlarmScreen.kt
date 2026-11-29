@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AlarmAdd
 import androidx.compose.material.icons.filled.AlarmOff
 import android.content.Intent
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -55,6 +56,10 @@ import ca.sekhrit.alarmpro.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import ca.sekhrit.alarmpro.ui.components.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -67,6 +72,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,23 +113,34 @@ import ca.sekhrit.alarmpro.util.RepeatCalculator
 import ca.sekhrit.alarmpro.util.TimeUtils
 import ca.sekhrit.alarmpro.viewmodel.AlarmViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-fun AlarmScreen(    onOpenSettings: () -> Unit,
+fun AlarmScreen(
+    onOpenSettings: () -> Unit,
     onCreateAlarm: () -> Unit,
     onEditAlarm: (String) -> Unit,
+    onOpenArchive: () -> Unit = {},
     viewModel: AlarmViewModel = viewModel()
 ) {
     val settings by viewModel.settings.collectAsState()
     val allAlarms by viewModel.alarms.collectAsState()
     val groups by viewModel.groups.collectAsState()
+    val activeAlarms = remember(allAlarms) { allAlarms.filterNot { it.isArchived } }
+    val archivedAlarms = remember(allAlarms) { allAlarms.filter { it.isArchived } }
+    val activeGroups = remember(groups, activeAlarms) {
+        val activeGroupIds = activeAlarms.mapNotNull { it.groupId }.toSet()
+        groups.filter { it.id in activeGroupIds }
+    }
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val searchFocusRequester = remember { FocusRequester() }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     var tick by remember { mutableStateOf(0) }
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -164,6 +181,26 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
         selectedIds = setOf(alarmId)
     }
 
+    fun archiveWithUndo(alarmIds: Set<String>, message: String) {
+        if (alarmIds.isEmpty()) return
+        val previouslyEnabledIds = activeAlarms
+            .filter { it.id in alarmIds && it.isEnabled }
+            .map { it.id }
+            .toSet()
+        viewModel.archiveAlarms(alarmIds)
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.unarchiveAlarms(alarmIds, enableAlarmIds = previouslyEnabledIds)
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         while (true) {
             tick++
@@ -172,16 +209,16 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
     }
 
     val now = remember(tick) { LocalDateTime.now() }
-    val nextHeader = remember(tick, allAlarms, settings.use24HourFormat) {
+    val nextHeader = remember(tick, activeAlarms, settings.use24HourFormat) {
         viewModel.nextAlarmHeader
     }
 
-    val filteredAlarms = remember(allAlarms, searchQuery, settings.use24HourFormat, now) {
+    val filteredAlarms = remember(activeAlarms, activeGroups, searchQuery, settings.use24HourFormat, now) {
         if (searchQuery.isBlank()) {
-            allAlarms
+            activeAlarms
         } else {
-            allAlarms.filter { alarm ->
-                val groupLabel = groups.find { it.id == alarm.groupId }?.label.orEmpty()
+            activeAlarms.filter { alarm ->
+                val groupLabel = activeGroups.find { it.id == alarm.groupId }?.label.orEmpty()
                 alarm.label.contains(searchQuery, ignoreCase = true) ||
                     groupLabel.contains(searchQuery, ignoreCase = true) ||
                     TimeUtils.formatTime(alarm.time, settings.use24HourFormat)
@@ -192,7 +229,7 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
         }
     }
 
-    val listEntries = remember(filteredAlarms, groups, searchQuery, sortMode, activeAlarmsFirst, now) {
+    val listEntries = remember(filteredAlarms, activeAlarms, activeGroups, searchQuery, sortMode, activeAlarmsFirst, now) {
         if (searchQuery.isNotBlank()) {
             val timeComparator = compareBy<Alarm> {
                 if (sortMode == AlarmSortMode.NEXT_TRIGGER) {
@@ -209,8 +246,8 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
             filteredAlarms
                 .sortedWith(comparator)
                 .map { alarm ->
-                    val group = groups.find { it.id == alarm.groupId }
-                    val members = alarm.groupId?.let { AlarmGrouping.membersOf(it, allAlarms) }.orEmpty()
+                    val group = activeGroups.find { it.id == alarm.groupId }
+                    val members = alarm.groupId?.let { AlarmGrouping.membersOf(it, activeAlarms) }.orEmpty()
                     AlarmGrouping.ListEntry.AlarmRow(
                         alarm = alarm,
                         group = group,
@@ -220,7 +257,7 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
         } else {
             AlarmGrouping.buildListEntries(
                 alarms = filteredAlarms,
-                groups = groups,
+                groups = activeGroups,
                 now = now,
                 sortByNextTrigger = sortMode == AlarmSortMode.NEXT_TRIGGER,
                 activeAlarmsFirst = activeAlarmsFirst
@@ -241,8 +278,8 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
     }
 
     repeatGroupId?.let { groupId ->
-        groups.find { it.id == groupId }?.let { group ->
-            val members = allAlarms.filter { it.groupId == groupId }
+        activeGroups.find { it.id == groupId }?.let { group ->
+            val members = activeAlarms.filter { it.groupId == groupId }
             GroupRepeatDialog(
                 groupLabel = group.label,
                 schedules = members.map { it.repeat },
@@ -298,7 +335,7 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (groups.isNotEmpty()) {
+                    if (activeGroups.isNotEmpty()) {
                         Text(
                             text = "Existing groups",
                             style = MaterialTheme.typography.titleSmall,
@@ -308,7 +345,7 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            groups.forEach { group ->
+                            activeGroups.forEach { group ->
                                 FilterChip(
                                     selected = false,
                                     onClick = {
@@ -397,7 +434,7 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
                 TextButton(
                     onClick = {
                         viewModel.deleteGroup(groupId)
-                        selectedIds = selectedIds - allAlarms.filter { it.groupId == groupId }.map { it.id }.toSet()
+                        selectedIds = selectedIds - activeAlarms.filter { it.groupId == groupId }.map { it.id }.toSet()
                         deleteGroupId = null
                     }
                 ) {
@@ -414,6 +451,7 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (selectionMode) {
                 TopAppBar(
@@ -563,8 +601,16 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
                         viewModel.skipNextAlarms(selectedIds)
                         exitSelectionMode()
                     },
+                    onArchive = {
+                        val idsToArchive = selectedIds
+                        archiveWithUndo(
+                            alarmIds = idsToArchive,
+                            message = if (idsToArchive.size == 1) "Alarm archived" else "Archived ${idsToArchive.size} alarms"
+                        )
+                        exitSelectionMode()
+                    },
                     onGroup = {
-                        groupDialogName = "groupLabel ${groups.size + 1}"
+                        groupDialogName = "groupLabel ${activeGroups.size + 1}"
                         showGroupDialog = true
                     }
                 )
@@ -600,7 +646,7 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                if (allAlarms.isEmpty()) {
+                if (activeAlarms.isEmpty() && archivedAlarms.isEmpty()) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -621,11 +667,55 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                } else if (activeAlarms.isEmpty() && searchQuery.isBlank()) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AlarmAdd,
+                            contentDescription = null,
+                            tint = ElectricCyan,
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Text(
+                            text = "No active alarms",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Text(
+                            text = "Create an alarm or view your archived alarms.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        ArchivedAlarmsButton(
+                            onClick = {
+                                closeSearch()
+                                onOpenArchive()
+                            }
+                        )
+                    }
                 } else {
-                    Text(
-                        text = "No matching alarms",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(24.dp)
+                    ) {
+                        Text(
+                            text = "No matching alarms",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (archivedAlarms.isNotEmpty()) {
+                            TextButton(
+                                onClick = {
+                                    closeSearch()
+                                    onOpenArchive()
+                                }
+                            ) {
+                                Text("View archived alarms")
+                            }
+                        }
+                    }
                 }
             }
         } else {
@@ -644,15 +734,25 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
                     item(key = "next_alarm_header") {
                         NextAlarmHeader(
                             timeLine = nextHeader.timeLine,
-                            countdownLine = nextHeader.countdownLine
+                            countdownLine = nextHeader.countdownLine,
+                            showArchiveButton = !selectionMode && archivedAlarms.isNotEmpty(),
+                            onOpenArchive = {
+                                closeSearch()
+                                onOpenArchive()
+                            }
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                     }
-                } else if (allAlarms.isNotEmpty() && searchQuery.isBlank()) {
+                } else if (activeAlarms.isNotEmpty() && searchQuery.isBlank()) {
                     item(key = "no_active_alarm_header") {
                         NextAlarmHeader(
                             timeLine = "No active alarms",
-                            countdownLine = "Turn on an alarm to schedule it"
+                            countdownLine = "Turn on an alarm to schedule it",
+                            showArchiveButton = !selectionMode && archivedAlarms.isNotEmpty(),
+                            onOpenArchive = {
+                                closeSearch()
+                                onOpenArchive()
+                            }
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                     }
@@ -693,6 +793,12 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
                                     renameGroupLabel = entry.group.label
                                 },
                                 onUngroup = { viewModel.ungroupGroup(entry.group.id) },
+                                onArchiveGroup = {
+                                    archiveWithUndo(
+                                        alarmIds = groupAlarmIds,
+                                        message = "Archived \"${entry.group.label}\""
+                                    )
+                                },
                                 onDeleteGroup = {
                                     deleteGroupId = entry.group.id
                                     deleteGroupLabel = entry.group.label
@@ -782,6 +888,12 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
                                 onRemoveFromGroup = entry.group?.let {
                                     { viewModel.removeAlarmFromGroup(entry.alarm.id) }
                                 },
+                                onArchive = {
+                                    archiveWithUndo(
+                                        alarmIds = setOf(entry.alarm.id),
+                                        message = "Alarm archived"
+                                    )
+                                },
                                 onDelete = { viewModel.deleteAlarm(entry.alarm) }
                             )
                         }
@@ -795,7 +907,9 @@ fun AlarmScreen(    onOpenSettings: () -> Unit,
 @Composable
 private fun NextAlarmHeader(
     timeLine: String,
-    countdownLine: String
+    countdownLine: String,
+    showArchiveButton: Boolean = false,
+    onOpenArchive: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -810,17 +924,25 @@ private fun NextAlarmHeader(
             modifier = Modifier.size(36.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = timeLine,
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = countdownLine,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
+        }
+        if (showArchiveButton && onOpenArchive != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            ArchivedAlarmsButton(onClick = onOpenArchive)
         }
     }
 }
@@ -837,6 +959,7 @@ private fun GroupHeaderCard(
     onSetRepeat: () -> Unit,
     onRename: () -> Unit,
     onUngroup: () -> Unit,
+    onArchiveGroup: () -> Unit,
     onDeleteGroup: () -> Unit,
     onLongPress: () -> Unit,
     onClick: () -> Unit
@@ -957,6 +1080,14 @@ private fun GroupHeaderCard(
                     }
                 )
                 DropdownMenuItem(
+                    text = { Text("Archive group") },
+                    onClick = {
+                        showMenu = false
+                        onArchiveGroup()
+                    },
+                    leadingIcon = { Icon(Icons.Default.Archive, contentDescription = null) }
+                )
+                DropdownMenuItem(
                     text = { Text("Delete group") },
                     onClick = {
                         showMenu = false
@@ -991,6 +1122,7 @@ private fun AlarmCard(
     onSkipNext: () -> Unit,
     onCancelSnooze: () -> Unit,
     onRemoveFromGroup: (() -> Unit)?,
+    onArchive: () -> Unit,
     onDelete: () -> Unit
 ) {
     val shape = RoundedCornerShape(16.dp)
@@ -1216,6 +1348,16 @@ private fun AlarmCard(
                     }
                 )
                 DropdownMenuItem(
+                    text = { Text("Archive") },
+                    onClick = {
+                        showMenu = false
+                        onArchive()
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Default.Archive, contentDescription = null)
+                    }
+                )
+                DropdownMenuItem(
                     text = { Text("Delete") },
                     onClick = {
                         showMenu = false
@@ -1232,11 +1374,31 @@ private fun AlarmCard(
 }
 
 @Composable
+private fun ArchivedAlarmsButton(
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(CardSurface)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Archive,
+            contentDescription = "Archived",
+            tint = ElectricCyan,
+            modifier = Modifier.size(28.dp)
+        )
+    }
+}
+
+@Composable
 private fun SelectionBottomBar(
     onDelete: () -> Unit,
     onEnable: () -> Unit,
     onDisable: () -> Unit,
     onSkipNext: () -> Unit,
+    onArchive: () -> Unit,
     onGroup: () -> Unit
 ) {
     Surface(color = CardSurface) {
@@ -1277,6 +1439,11 @@ private fun SelectionBottomBar(
                     icon = { Icon(painterResource(R.drawable.ic_notification_skip), contentDescription = null) },
                     label = "Skip",
                     onClick = onSkipNext
+                )
+                SelectionActionButton(
+                    icon = { Icon(Icons.Default.Archive, contentDescription = null, tint = ElectricCyan) },
+                    label = "Archive",
+                    onClick = onArchive
                 )
                 SelectionActionButton(
                     icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = WarmAmber) },

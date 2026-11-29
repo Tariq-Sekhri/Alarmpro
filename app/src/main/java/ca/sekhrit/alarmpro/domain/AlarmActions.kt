@@ -38,7 +38,7 @@ object AlarmActions {
         val scheduler = AlarmScheduler(context)
         val alarms = repository.loadAlarms()
         val alarm = alarms.find { it.id == alarmId } ?: return
-        if (!alarm.isEnabled || alarm.repeat.type == RepeatType.ONCE) {
+        if (!alarm.isEnabled || alarm.isArchived || alarm.repeat.type == RepeatType.ONCE) {
             cancel(context, alarmId)
             return
         }
@@ -131,7 +131,7 @@ object AlarmActions {
         val repository = AlarmRepository(context)
         val settings = SettingsRepository(context).load()
         val alarm = repository.loadAlarms().find { it.id == alarmId }
-        if (alarm == null || !alarm.isEnabled || !alarm.isSnoozeAllowed(settings)) {
+        if (alarm == null || !alarm.isEnabled || alarm.isArchived || !alarm.isSnoozeAllowed(settings)) {
             AlarmScheduler(context).cancelSnooze(alarmId)
             NotificationHelper.cancelAlarmNotification(context, alarmId)
             return

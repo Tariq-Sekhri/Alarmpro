@@ -18,7 +18,7 @@ class BootReceiver : BroadcastReceiver() {
         val stopwatches = ca.sekhrit.alarmpro.data.StopwatchStateRepository(context)
         stopwatches.sessionIds().forEach { stopwatches.reschedule(it) }
         AlarmRepository(context).loadAlarms()
-            .filter { it.isEnabled }
+            .filter { it.isEnabled && !it.isArchived }
             .forEach { alarmScheduler.schedule(it) }
 
         val timerScheduler = TimerScheduler(context)

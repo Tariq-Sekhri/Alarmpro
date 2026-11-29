@@ -113,7 +113,7 @@ object TimeUtils {
         RepeatCalculator.nextTriggerMillis(alarm, from)
 
     fun nextAlarmHeader(alarms: List<Alarm>, use24Hour: Boolean): NextAlarmHeader? {
-        val enabled = alarms.filter { it.isEnabled }
+        val enabled = alarms.filter { it.isEnabled && !it.isArchived }
         if (enabled.isEmpty()) return null
 
         val now = LocalDateTime.now()
