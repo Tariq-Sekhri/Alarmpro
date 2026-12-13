@@ -216,7 +216,7 @@ object RepeatCalculator {
         return when (schedule.type) {
             RepeatType.ONCE -> {
                 val nextDate = nextTriggerDate(alarm, from.toLocalDate(), from.toLocalTime())
-                val datePart = nextDate.format(DateTimeFormatter.ofPattern("MM-dd", Locale.getDefault()))
+                val datePart = nextDate.format(DateTimeFormatter.ofPattern(Strings.get(R.string.pattern_card_date), Locale.getDefault()))
                 val dayPart = nextDate.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))
                     .uppercase(Locale.getDefault())
                 "$datePart: $dayPart"

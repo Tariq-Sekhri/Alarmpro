@@ -25,6 +25,8 @@ import ca.sekhrit.alarmpro.data.RepeatSchedule
 import ca.sekhrit.alarmpro.data.RepeatType
 import ca.sekhrit.alarmpro.util.RepeatCalculator
 import java.time.LocalDate
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -60,33 +62,33 @@ fun GroupRepeatDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Repeating rules") },
+        title = { Text(Strings.get(R.string.repeating_rules)) },
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Apply to all ${schedules.size} alarms in \"$groupLabel\". Each alarm keeps its time and enabled state.")
+                Text(Strings.get(R.string.apply_to_all_n_alarms, schedules.size, groupLabel))
                 if (schedules.distinct().size > 1) {
-                    Text("This group has different repeat rules. Applying replaces them all.")
+                    Text(Strings.get(R.string.this_group_has_different_repeat_rules_appl))
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        RepeatType.ONCE to "One-time",
-                        RepeatType.DAILY to "Daily",
-                        RepeatType.WEEKLY to "Weekly",
-                        RepeatType.INTERVAL_WEEKS to "Every N weeks",
-                        RepeatType.MONTHLY to "Monthly",
-                        RepeatType.INTERVAL_MONTHS to "Every N months",
-                        RepeatType.YEARLY to "Yearly"
+                        RepeatType.ONCE to Strings.get(R.string.one_time),
+                        RepeatType.DAILY to Strings.get(R.string.daily),
+                        RepeatType.WEEKLY to Strings.get(R.string.weekly),
+                        RepeatType.INTERVAL_WEEKS to Strings.get(R.string.every_n_weeks),
+                        RepeatType.MONTHLY to Strings.get(R.string.monthly),
+                        RepeatType.INTERVAL_MONTHS to Strings.get(R.string.every_n_months),
+                        RepeatType.YEARLY to Strings.get(R.string.yearly)
                     ).forEach { (option, label) ->
                         FilterChip(selected = type == option, onClick = { type = option }, label = { Text(label) })
                     }
                 }
                 if (weekly) {
-                    Text("Days")
+                    Text(Strings.get(R.string.days))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEachIndexed { index, label ->
+                        listOf(Strings.get(R.string.day_mon), Strings.get(R.string.day_tue), Strings.get(R.string.day_wed), Strings.get(R.string.day_thu), Strings.get(R.string.day_fri), Strings.get(R.string.day_sat), Strings.get(R.string.day_sun)).forEachIndexed { index, label ->
                             val day = index + 1
                             FilterChip(
                                 selected = day in days,
@@ -95,49 +97,49 @@ fun GroupRepeatDialog(
                             )
                         }
                     }
-                    if (days.isEmpty()) Text("Select at least one day.", color = MaterialTheme.colorScheme.error)
+                    if (days.isEmpty()) Text(Strings.get(R.string.select_at_least_one_day), color = MaterialTheme.colorScheme.error)
                 }
                 if (type == RepeatType.INTERVAL_WEEKS) {
                     OutlinedTextField(
                         value = weeks, onValueChange = { weeks = it },
-                        label = { Text("Every N weeks (1–104)") }, singleLine = true,
+                        label = { Text(Strings.get(R.string.every_n_weeks_1_104)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = (weeks.toIntOrNull() ?: 0) !in 1..104
                     )
-                    Text("Starting from")
+                    Text(Strings.get(R.string.starting_from))
                     YearlyDatePickerField(date = anchor, onDateSelected = { anchor = it })
                 }
                 if (type == RepeatType.INTERVAL_MONTHS) {
                     OutlinedTextField(
                         value = months, onValueChange = { months = it },
-                        label = { Text("Every N months (1–120)") }, singleLine = true,
+                        label = { Text(Strings.get(R.string.every_n_months_1_120)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = (months.toIntOrNull() ?: 0) !in 1..120
                     )
-                    Text("Starting from")
+                    Text(Strings.get(R.string.starting_from))
                     YearlyDatePickerField(date = anchor, onDateSelected = { anchor = it })
                 }
                 if (monthly) {
                     OutlinedTextField(
                         value = monthDay, onValueChange = { monthDay = it },
-                        label = { Text("Day of month (1–31)") }, singleLine = true,
+                        label = { Text(Strings.get(R.string.day_of_month_1_31)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = (monthDay.toIntOrNull() ?: 0) !in 1..31
                     )
-                    Text("Shorter months use their last day.")
+                    Text(Strings.get(R.string.shorter_months_use_their_last_day))
                 }
                 if (type == RepeatType.YEARLY) {
-                    Text("Date")
+                    Text(Strings.get(R.string.date))
                     YearlyDatePickerField(date = anchor, onDateSelected = { anchor = it })
                 }
-                if (type == RepeatType.ONCE) Text("Each alarm runs once at its next upcoming time.")
+                if (type == RepeatType.ONCE) Text(Strings.get(R.string.each_alarm_runs_once_at_its_next_upcoming))
                 if (valid) Text(RepeatCalculator.summary(schedule), color = MaterialTheme.colorScheme.primary)
-                Text("Pending skips and snoozes will be cleared. You can still edit each alarm separately.")
+                Text(Strings.get(R.string.pending_skips_and_snoozes_will_be_cleared))
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(schedule) }, enabled = valid && schedules.isNotEmpty()) { Text("Apply to group") }
+            TextButton(onClick = { onSave(schedule) }, enabled = valid && schedules.isNotEmpty()) { Text(Strings.get(R.string.apply_to_group)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(Strings.get(R.string.cancel)) } }
     )
 }

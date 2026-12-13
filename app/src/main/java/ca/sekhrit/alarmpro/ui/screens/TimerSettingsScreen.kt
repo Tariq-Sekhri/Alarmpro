@@ -36,6 +36,8 @@ import ca.sekhrit.alarmpro.ui.components.SettingsSwitchRow
 import ca.sekhrit.alarmpro.ui.components.SettingsValueRow
 import ca.sekhrit.alarmpro.util.AlarmSoundUtils
 import ca.sekhrit.alarmpro.viewmodel.AlarmViewModel
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,7 +60,7 @@ fun TimerSettingsScreen(
 
     if (showControlDialog) {
         SettingsOptionDialog(
-            title = "Timer control",
+            title = Strings.get(R.string.timer_control),
             options = controlOptions,
             selectedIndex = controlSelectedIndex,
             onDismiss = { showControlDialog = false },
@@ -76,14 +78,14 @@ fun TimerSettingsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle("Timer Settings")
+                    ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(Strings.get(R.string.timer_settings))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.back))
                     }
                 }
             )
@@ -95,9 +97,9 @@ fun TimerSettingsScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
         ) {
-            SettingsCategoryHeader("Timer")
+            SettingsCategoryHeader(Strings.get(R.string.timer))
             Text(
-                text = "Timer sound",
+                text = Strings.get(R.string.timer_sound),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
@@ -110,10 +112,10 @@ fun TimerSettingsScreen(
                         val newUri = AlarmSoundUtils.uriToStorage(uri)
                         viewModel.updateSettings(settings.copy(timerSoundUri = newUri))
                     },
-                    title = "Choose timer sound",
-                    text = "Choose a system ringtone or select any audio file on your device.",
-                    contentDescription = "Change timer sound",
-                    pickerTitle = "Select timer sound"
+                    title = Strings.get(R.string.choose_timer_sound),
+                    text = Strings.get(R.string.choose_a_system_ringtone_or_select_any_aud),
+                    contentDescription = Strings.get(R.string.change_timer_sound),
+                    pickerTitle = Strings.get(R.string.select_timer_sound)
                 )
             }
             HorizontalDivider(
@@ -121,31 +123,31 @@ fun TimerSettingsScreen(
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
             )
             SettingsValueRow(
-                title = "Timer speech format",
+                title = Strings.get(R.string.timer_speech_format),
                 value = settings.timerSpeechFormat.label,
                 onClick = onOpenSpeechFormat
             )
             SettingsValueRow(
-                title = "Timer control",
+                title = Strings.get(R.string.timer_control),
                 value = settings.timerControlStyle.label,
                 onClick = { showControlDialog = true }
             )
             SettingsSwitchRow(
-                title = "Delete Assistant timers after dismissal",
-                subtitle = "Remove Google Assistant-created timers once they finish and are dismissed",
+                title = Strings.get(R.string.delete_assistant_timers_after_dismissal),
+                subtitle = Strings.get(R.string.remove_google_assistant_created_timers_onc),
                 checked = settings.deleteAssistantTimersOnDismiss,
                 onCheckedChange = { enabled ->
                     viewModel.updateSettings(settings.copy(deleteAssistantTimersOnDismiss = enabled))
                 }
             )
             SettingsSwitchRow(
-                title = "Gradually increase volume",
+                title = Strings.get(R.string.gradually_increase_volume),
                 checked = false,
                 onCheckedChange = {}
             )
             SettingsValueRow(
-                title = "Timer finished notification",
-                value = "Show notification"
+                title = Strings.get(R.string.timer_finished_notification),
+                value = Strings.get(R.string.show_notification)
             )
         }
     }
@@ -160,7 +162,7 @@ fun StopwatchSettingsScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(
-                        "Stopwatch Settings"
+                        Strings.get(R.string.stopwatch_settings)
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -168,7 +170,7 @@ fun StopwatchSettingsScreen(onBack: () -> Unit) {
                 ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.back))
                     }
                 }
             )
@@ -180,16 +182,16 @@ fun StopwatchSettingsScreen(onBack: () -> Unit) {
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
         ) {
-            SettingsCategoryHeader("Stopwatch")
+            SettingsCategoryHeader(Strings.get(R.string.stopwatch))
             SettingsSwitchRow(
-                title = "Time alerts",
-                subtitle = "Alert when stopwatch hits targets",
+                title = Strings.get(R.string.time_alerts),
+                subtitle = Strings.get(R.string.alert_when_stopwatch_hits_targets),
                 checked = true,
                 onCheckedChange = {}
             )
             SettingsValueRow(
-                title = "Alert notification",
-                value = "Show notification and dialog"
+                title = Strings.get(R.string.alert_notification),
+                value = Strings.get(R.string.show_notification_and_dialog)
             )
         }
     }

@@ -58,7 +58,7 @@ fun ClockScreen(
         )
     )
     val seconds = now.format(DateTimeFormatter.ofPattern("ss", Locale.getDefault()))
-    val dateText = now.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()))
+    val dateText = now.format(DateTimeFormatter.ofPattern(Strings.get(R.string.pattern_clock_date), Locale.getDefault()))
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,

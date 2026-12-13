@@ -41,6 +41,8 @@ import ca.sekhrit.alarmpro.data.TimePickerStyle
 import ca.sekhrit.alarmpro.ui.components.DurationPickerDialog
 import ca.sekhrit.alarmpro.ui.components.WheelTimePicker
 import ca.sekhrit.alarmpro.util.TimeUtils
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -85,14 +87,14 @@ fun AlarmEditDialog(
     var showCustomSnoozeDialog by remember { mutableStateOf(false) }
     val isCustomSnooze = !useDefaultSnoozeLength && customSnoozeMinutes !in snoozeLengthOptions
 
-    val dayOptions = listOf(1 to "Mon", 2 to "Tue", 3 to "Wed", 4 to "Thu", 5 to "Fri", 6 to "Sat", 7 to "Sun")
+    val dayOptions = listOf(1 to Strings.get(R.string.day_mon), 2 to Strings.get(R.string.day_tue), 3 to Strings.get(R.string.day_wed), 4 to Strings.get(R.string.day_thu), 5 to Strings.get(R.string.day_fri), 6 to Strings.get(R.string.day_sat), 7 to Strings.get(R.string.day_sun))
     val repeatTypes = listOf(
-        RepeatType.ONCE to "Once",
-        RepeatType.DAILY to "Daily",
-        RepeatType.WEEKLY to "Weekly",
-        RepeatType.INTERVAL_WEEKS to "Every N weeks",
-        RepeatType.MONTHLY to "Monthly",
-        RepeatType.YEARLY to "Yearly"
+        RepeatType.ONCE to Strings.get(R.string.once),
+        RepeatType.DAILY to Strings.get(R.string.daily),
+        RepeatType.WEEKLY to Strings.get(R.string.weekly),
+        RepeatType.INTERVAL_WEEKS to Strings.get(R.string.every_n_weeks),
+        RepeatType.MONTHLY to Strings.get(R.string.monthly),
+        RepeatType.YEARLY to Strings.get(R.string.yearly)
     )
 
     val previewSchedule = RepeatSchedule(
@@ -106,7 +108,7 @@ fun AlarmEditDialog(
 
     if (showCustomSnoozeDialog) {
         DurationPickerDialog(
-            title = "Snooze Duration:",
+            title = Strings.get(R.string.snooze_duration),
             initialTotalSeconds = customSnoozeMinutes * 60,
             showLabel = false,
             showSeconds = false,
@@ -121,7 +123,7 @@ fun AlarmEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (alarm == null) "New alarm" else "Edit alarm") },
+        title = { Text(if (alarm == null) Strings.get(R.string.new_alarm) else Strings.get(R.string.edit_alarm)) },
         text = {
             Column(
                 modifier = Modifier
@@ -146,11 +148,11 @@ fun AlarmEditDialog(
                     value = label,
                     onValueChange = { label = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Label") },
+                    label = { Text(Strings.get(R.string.label)) },
                     singleLine = true
                 )
 
-                Text("Repeat pattern", style = MaterialTheme.typography.titleSmall)
+                Text(Strings.get(R.string.repeat_pattern), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     repeatTypes.forEach { (type, name) ->
                         FilterChip(
@@ -168,7 +170,7 @@ fun AlarmEditDialog(
                 )
 
                 if (repeatType == RepeatType.WEEKLY || repeatType == RepeatType.INTERVAL_WEEKS) {
-                    Text("Days", style = MaterialTheme.typography.titleSmall)
+                    Text(Strings.get(R.string.days), style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         dayOptions.forEach { (day, name) ->
                             FilterChip(
@@ -183,7 +185,7 @@ fun AlarmEditDialog(
                 }
 
                 if (repeatType == RepeatType.INTERVAL_WEEKS) {
-                    Text("Week interval", style = MaterialTheme.typography.titleSmall)
+                    Text(Strings.get(R.string.week_interval), style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(2, 3, 4, 6, 8).forEach { weeks ->
                             FilterChip(
@@ -196,7 +198,7 @@ fun AlarmEditDialog(
                 }
 
                 if (repeatType == RepeatType.MONTHLY) {
-                    Text("Day of month", style = MaterialTheme.typography.titleSmall)
+                    Text(Strings.get(R.string.day_of_month), style = MaterialTheme.typography.titleSmall)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -211,14 +213,14 @@ fun AlarmEditDialog(
                         }
                     }
                     Text(
-                        "If a month doesn't have this day, the alarm runs on that month's last day.",
+                        Strings.get(R.string.if_a_month_doesnt_have_this_day_the_alarm),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 if (repeatType == RepeatType.YEARLY) {
-                    Text("Date", style = MaterialTheme.typography.titleSmall)
+                    Text(Strings.get(R.string.date), style = MaterialTheme.typography.titleSmall)
                     YearlyDatePickerField(
                         date = repeatAnchorDate,
                         onDateSelected = { repeatAnchorDate = it }
@@ -230,7 +232,7 @@ fun AlarmEditDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Vibrate")
+                    Text(Strings.get(R.string.vibrate))
                     Switch(checked = vibrate, onCheckedChange = { vibrate = it })
                 }
 
@@ -240,9 +242,9 @@ fun AlarmEditDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Read label aloud")
+                        Text(Strings.get(R.string.read_label_aloud))
                         Text(
-                            "Speaks the label when the alarm rings",
+                            Strings.get(R.string.speaks_the_label_when_the_alarm_rings),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -256,9 +258,9 @@ fun AlarmEditDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Snooze")
+                        Text(Strings.get(R.string.snooze_2))
                         Text(
-                            "Allow snooze when this alarm rings",
+                            Strings.get(R.string.allow_snooze_when_this_alarm_rings),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -267,12 +269,12 @@ fun AlarmEditDialog(
                 }
 
                 if (snoozeEnabled) {
-                    Text("Snooze length", style = MaterialTheme.typography.titleSmall)
+                    Text(Strings.get(R.string.snooze_length), style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = useDefaultSnoozeLength,
                             onClick = { useDefaultSnoozeLength = true },
-                            label = { Text("Default (${defaultSnoozeMinutes}m)") }
+                            label = { Text(Strings.get(R.string.default_snooze_m, defaultSnoozeMinutes)) }
                         )
                         snoozeLengthOptions.forEach { minutes ->
                             FilterChip(
@@ -292,7 +294,7 @@ fun AlarmEditDialog(
                                     if (isCustomSnooze) {
                                         TimeUtils.formatSnoozeDuration(customSnoozeMinutes)
                                     } else {
-                                        "Custom"
+                                        Strings.get(R.string.custom)
                                     }
                                 )
                             }
@@ -319,12 +321,12 @@ fun AlarmEditDialog(
                     snoozeMinutes
                 )
             }) {
-                Text("Save")
+                Text(Strings.get(R.string.save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(Strings.get(R.string.cancel))
             }
         }
     )

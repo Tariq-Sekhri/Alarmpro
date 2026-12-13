@@ -66,31 +66,33 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 internal const val MAX_TIMER_SECONDS = 359_999
 
-internal val timerDesignNames = listOf(
-    "Original wheels",
-    "Keypad",
-    "Quick presets",
-    "Drag numbers",
-    "Add-up buttons",
-    "Dial",
-    "Sliders",
-    "Stretch ruler",
-    "Number grid",
-    "Bead rows"
+internal val timerDesignNames get() = listOf(
+    Strings.get(R.string.original_wheels),
+    Strings.get(R.string.keypad),
+    Strings.get(R.string.quick_presets),
+    Strings.get(R.string.drag_numbers),
+    Strings.get(R.string.add_up_buttons),
+    Strings.get(R.string.dial),
+    Strings.get(R.string.sliders),
+    Strings.get(R.string.stretch_ruler),
+    Strings.get(R.string.number_grid),
+    Strings.get(R.string.bead_rows)
 )
 
 private fun formatDuration(total: Int): String {
-    if (total <= 0) return "No duration"
+    if (total <= 0) return Strings.get(R.string.no_duration)
     val h = total / 3600
     val m = total % 3600 / 60
     val s = total % 60
     return buildList {
-        if (h > 0) add("$h h")
-        if (m > 0) add("$m min")
-        if (s > 0) add("$s s")
+        if (h > 0) add(Strings.get(R.string.duration_h, h))
+        if (m > 0) add(Strings.get(R.string.minutes_short, m))
+        if (s > 0) add(Strings.get(R.string.duration_s, s))
     }.joinToString(" ")
 }
 
@@ -146,12 +148,12 @@ internal fun TimerDesignAlternative(
                 else -> BeadsOption(hours, minutes, seconds, set)
             }
             OutlinedTextField(
-                value = label, onValueChange = onLabelChange, label = { Text("Label (optional)") },
+                value = label, onValueChange = onLabelChange, label = { Text(Strings.get(R.string.label_optional)) },
                 singleLine = true, modifier = Modifier.fillMaxWidth()
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                MaterialTextButton(onClick = onDismiss) { Text("Cancel") }
-                Button(onClick = onConfirm, enabled = total > 0) { Text("Save timer") }
+                MaterialTextButton(onClick = onDismiss) { Text(Strings.get(R.string.cancel)) }
+                Button(onClick = onConfirm, enabled = total > 0) { Text(Strings.get(R.string.save_timer)) }
             }
         }
     }
@@ -232,18 +234,18 @@ private fun KeypadOption(hours: Int, minutes: Int, seconds: Int, set: (Int) -> U
 @Composable
 private fun PresetOption(total: Int, set: (Int) -> Unit) {
     BigReadout(total / 3600, total % 3600 / 60, total % 60)
-    Text("Quick durations", style = MaterialTheme.typography.labelLarge)
+    Text(Strings.get(R.string.quick_durations), style = MaterialTheme.typography.labelLarge)
     listOf(listOf(1, 5, 10), listOf(15, 30, 60)).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             row.forEach { mins ->
                 OutlinedButton(onClick = { set(mins * 60) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) {
-                    Text(if (mins == 60) "1 hr" else "$mins min")
+                    Text(if (mins == 60) Strings.get(R.string.s_1_hr) else Strings.get(R.string.minutes_short, mins))
                 }
             }
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        listOf(60 to "+1 min", 300 to "+5 min", -60 to "−1 min").forEach { (amount, text) ->
+        listOf(60 to Strings.get(R.string.plus_1_min), 300 to Strings.get(R.string.plus_5_min), -60 to Strings.get(R.string.minus_1_min)).forEach { (amount, text) ->
             MaterialTextButton(onClick = { set(total + amount) }) { Text(text) }
         }
     }
@@ -258,7 +260,7 @@ private fun DragDigitsOption(hours: Int, minutes: Int, seconds: Int, set: (Int) 
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val stepPx = with(LocalDensity.current) { 14.dp.toPx() }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf("hours" to 99, "min" to 59, "sec" to 59).forEachIndexed { i, (name, max) ->
+        listOf(Strings.get(R.string.hours) to 99, Strings.get(R.string.min_2) to 59, Strings.get(R.string.sec_2) to 59).forEachIndexed { i, (name, max) ->
             val multiplier = listOf(3600, 60, 1)[i]
             var carry by remember { mutableFloatStateOf(0f) }
             Surface(
@@ -298,7 +300,7 @@ private fun DragDigitsOption(hours: Int, minutes: Int, seconds: Int, set: (Int) 
         }
     }
     Text(
-        "Drag a number up or down", color = muted, style = MaterialTheme.typography.bodyMedium,
+        Strings.get(R.string.drag_a_number_up_or_down), color = muted, style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
     )
 }
@@ -308,8 +310,8 @@ private fun DragDigitsOption(hours: Int, minutes: Int, seconds: Int, set: (Int) 
 private fun AddUpOption(total: Int, set: (Int) -> Unit) {
     BigReadout(total / 3600, total % 3600 / 60, total % 60)
     listOf(
-        listOf(1 to "+1 sec", 10 to "+10 sec", 60 to "+1 min"),
-        listOf(300 to "+5 min", 600 to "+10 min", 3600 to "+1 hr")
+        listOf(1 to Strings.get(R.string.plus_1_sec), 10 to Strings.get(R.string.plus_10_sec), 60 to Strings.get(R.string.plus_1_min)),
+        listOf(300 to Strings.get(R.string.plus_5_min), 600 to Strings.get(R.string.plus_10_min), 3600 to Strings.get(R.string.plus_1_hr))
     ).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             row.forEach { (amount, caption) ->
@@ -319,7 +321,7 @@ private fun AddUpOption(total: Int, set: (Int) -> Unit) {
             }
         }
     }
-    MaterialTextButton(onClick = { set(0) }) { Text("Clear") }
+    MaterialTextButton(onClick = { set(0) }) { Text(Strings.get(R.string.clear)) }
 }
 
 /* 6 — Drag around a dial; pick which unit the dial controls. */
@@ -344,7 +346,7 @@ private fun DialOption(hours: Int, minutes: Int, seconds: Int, set: (Int) -> Uni
     }
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("Hours", "Minutes", "Seconds").forEachIndexed { i, name ->
+        listOf(Strings.get(R.string.hours_2), Strings.get(R.string.minutes), Strings.get(R.string.seconds)).forEachIndexed { i, name ->
             val active = i == unit
             Surface(
                 onClick = { unit = i },
@@ -399,7 +401,7 @@ private fun DialOption(hours: Int, minutes: Int, seconds: Int, set: (Int) -> Uni
 @Composable
 private fun SlidersOption(hours: Int, minutes: Int, seconds: Int, set: (Int) -> Unit) {
     BigReadout(hours, minutes, seconds)
-    listOf(Triple("Hours", hours, 23), Triple("Minutes", minutes, 59), Triple("Seconds", seconds, 59)).forEachIndexed { i, (name, value, max) ->
+    listOf(Triple(Strings.get(R.string.hours_2), hours, 23), Triple(Strings.get(R.string.minutes), minutes, 59), Triple(Strings.get(R.string.seconds), seconds, 59)).forEachIndexed { i, (name, value, max) ->
         Column {
             Row(Modifier.fillMaxWidth()) {
                 Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
@@ -489,7 +491,7 @@ private fun RulerOption(total: Int, set: (Int) -> Unit) {
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        listOf(-60 to "−1 min", -15 to "−15 s", 15 to "+15 s", 60 to "+1 min").forEach { (amount, text) ->
+        listOf(-60 to Strings.get(R.string.minus_1_min), -15 to Strings.get(R.string.minus_15_s), 15 to Strings.get(R.string.plus_15_s), 60 to Strings.get(R.string.plus_1_min)).forEach { (amount, text) ->
             MaterialTextButton(onClick = { set(total + amount) }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text(text) }
         }
     }
@@ -550,11 +552,11 @@ private fun GridOption(hours: Int, minutes: Int, seconds: Int, set: (Int) -> Uni
 private fun BeadsOption(hours: Int, minutes: Int, seconds: Int, set: (Int) -> Unit) {
     data class BeadRow(val name: String, val max: Int, val value: Int, val weight: Int)
     val rows = listOf(
-        BeadRow("Hours", 12, hours.coerceAtMost(12), 3600),
-        BeadRow("10 min", 5, minutes / 10, 600),
-        BeadRow("Min", 9, minutes % 10, 60),
-        BeadRow("10 sec", 5, seconds / 10, 10),
-        BeadRow("Sec", 9, seconds % 10, 1)
+        BeadRow(Strings.get(R.string.bead_hours), 12, hours.coerceAtMost(12), 3600),
+        BeadRow(Strings.get(R.string.s_10_min), 5, minutes / 10, 600),
+        BeadRow(Strings.get(R.string.bead_min), 9, minutes % 10, 60),
+        BeadRow(Strings.get(R.string.s_10_sec), 5, seconds / 10, 10),
+        BeadRow(Strings.get(R.string.bead_sec), 9, seconds % 10, 1)
     )
     fun totalWith(index: Int, newValue: Int) =
         rows.mapIndexed { i, r -> (if (i == index) newValue else r.value) * r.weight }.sum()
@@ -590,7 +592,7 @@ private fun BeadsOption(hours: Int, minutes: Int, seconds: Int, set: (Int) -> Un
         }
     }
     Text(
-        "Tap a bead to fill up to it · tap the last filled bead to remove it",
+        Strings.get(R.string.tap_a_bead_to_fill_up_to_it_tap_the_last_f),
         color = muted, style = MaterialTheme.typography.bodySmall,
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
     )
