@@ -403,8 +403,8 @@
     <string name="silent_notifications">Silent notifications</string>
     <string name="send_notifications_silently_without_sound">Send notifications silently (without sound/vibration)</string>
     <string name="backup_and_restore">Backup &amp; Restore</string>
-    <string name="export">Export</string>
-    <string name="import">Import</string>
+    <string name="export_action">Export</string>
+    <string name="import_action">Import</string>
     <string name="timer_control">Timer control</string>
     <string name="timer_settings">Timer Settings</string>
     <string name="timer_sound">Timer sound</string>

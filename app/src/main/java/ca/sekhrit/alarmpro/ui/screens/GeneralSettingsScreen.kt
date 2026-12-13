@@ -252,12 +252,12 @@ fun GeneralSettingsScreen(
 
             SettingsCategoryHeader(Strings.get(R.string.backup_and_restore))
             SettingsValueRow(
-                title = Strings.get(R.string.export),
+                title = Strings.get(R.string.export_action),
                 value = "",
                 onClick = { exportLauncher.launch("alarmpro_backup.json") }
             )
             SettingsValueRow(
-                title = Strings.get(R.string.import),
+                title = Strings.get(R.string.import_action),
                 value = "",
                 onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) }
             )

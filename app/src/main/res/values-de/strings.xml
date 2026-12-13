@@ -402,8 +402,8 @@
     <string name="silent_notifications">Lautlose Benachrichtigungen</string>
     <string name="send_notifications_silently_without_sound">Benachrichtigungen lautlos senden (ohne Ton/Vibration)</string>
     <string name="backup_and_restore">Sichern &amp; Wiederherstellen</string>
-    <string name="export">Exportieren</string>
-    <string name="import">Importieren</string>
+    <string name="export_action">Exportieren</string>
+    <string name="import_action">Importieren</string>
     <string name="timer_control">Timer-Steuerung</string>
     <string name="timer_settings">Timer-Einstellungen</string>
     <string name="timer_sound">Timer-Ton</string>
