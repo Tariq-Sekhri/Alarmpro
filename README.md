@@ -26,6 +26,7 @@ Alarmpro is an open-source Android alarm clock app built with Kotlin and Jetpack
 - Long-press selection mode: delete, enable/disable, skip next, or group alarms
 - Alarm groups: collapse, rename, enable/disable, skip, and ungroup
 - Per-alarm snooze, vibration, and read-label-aloud settings
+- Optional snooze reduction: each further snooze in a row is shorter (off, 1, 2, 3 or 5 minutes less, never below 1 minute)
 
 ### Voice assistants and automation
 

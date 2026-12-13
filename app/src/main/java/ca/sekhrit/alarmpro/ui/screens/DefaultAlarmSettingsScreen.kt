@@ -24,6 +24,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import ca.sekhrit.alarmpro.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ca.sekhrit.alarmpro.data.MIN_REDUCED_SNOOZE_MINUTES
 import ca.sekhrit.alarmpro.ui.components.AlarmSoundPickerRow
 import ca.sekhrit.alarmpro.ui.components.DurationPickerDialog
 import ca.sekhrit.alarmpro.ui.components.SettingsSwitchRow
@@ -61,7 +65,7 @@ import ca.sekhrit.alarmpro.util.AlarmSoundUtils
 import ca.sekhrit.alarmpro.util.TimeUtils
 import ca.sekhrit.alarmpro.viewmodel.AlarmViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DefaultAlarmSettingsScreen(
     onBack: () -> Unit,
@@ -251,6 +255,31 @@ fun DefaultAlarmSettingsScreen(
                         Text("Change")
                     }
                 }
+
+                Text(
+                    "Shorten each snooze",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                Text(
+                    text = snoozeReductionSummary(settings.defaultSnoozeMinutes, settings.snoozeReductionMinutes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(
+                    modifier = Modifier.padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    snoozeReductionOptions.forEach { minutes ->
+                        FilterChip(
+                            selected = settings.snoozeReductionMinutes == minutes,
+                            onClick = {
+                                viewModel.updateSettings(settings.copy(snoozeReductionMinutes = minutes))
+                            },
+                            label = { Text(if (minutes == 0) "Off" else "${minutes}m") }
+                        )
+                    }
+                }
             }
 
             SettingsSwitchRow(
@@ -378,4 +407,16 @@ private fun ControlTile(icon: ImageVector, label: String, selected: Boolean, ena
         Icon(icon, contentDescription = label, modifier = Modifier.size(28.dp),
             tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 0.8f else 0.35f))
     }
+}
+
+private val snoozeReductionOptions = listOf(0, 1, 2, 3, 5)
+
+/** Describes the effect with the user's own numbers, e.g. "10m, 8m, 6m, 4m, ...". */
+private fun snoozeReductionSummary(baseMinutes: Int, reductionMinutes: Int): String {
+    if (reductionMinutes <= 0) return "Every snooze has the same length."
+    val lengths = generateSequence(baseMinutes) { previous ->
+        (previous - reductionMinutes).coerceAtLeast(minOf(baseMinutes, MIN_REDUCED_SNOOZE_MINUTES))
+    }.take(5).distinct().toList()
+    val tail = if (lengths.last() > MIN_REDUCED_SNOOZE_MINUTES) ", ..." else ""
+    return lengths.joinToString(", ") { "${it}m" } + tail + " (minimum 1m)"
 }

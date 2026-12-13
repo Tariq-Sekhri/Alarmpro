@@ -6,7 +6,7 @@ import ca.sekhrit.alarmpro.data.AlarmRepository
 import ca.sekhrit.alarmpro.data.RepeatType
 import ca.sekhrit.alarmpro.data.SettingsRepository
 import ca.sekhrit.alarmpro.data.isSnoozeAllowed
-import ca.sekhrit.alarmpro.data.resolveSnoozeMinutes
+import ca.sekhrit.alarmpro.data.nextSnoozeMinutes
 import ca.sekhrit.alarmpro.data.shouldDeleteOnDismiss
 import ca.sekhrit.alarmpro.data.withNextOccurrenceSkipped
 import ca.sekhrit.alarmpro.receiver.AlarmScheduler
@@ -61,6 +61,14 @@ object AlarmActions {
         }
         NotificationHelper.cancelAlarmNotification(context, alarmId)
         NotificationHelper.cancelUpcomingNotification(context, alarmId)
+    }
+
+    /** Starts a new snooze series; called whenever an alarm rings fresh (not from a snooze). */
+    fun resetSnoozeSeries(context: Context, alarmId: String) {
+        val repository = AlarmRepository(context)
+        val alarms = repository.loadAlarms()
+        if (alarms.none { it.id == alarmId && it.snoozeCount != 0 }) return
+        repository.saveAlarms(alarms.map { if (it.id == alarmId) it.copy(snoozeCount = 0) else it })
     }
 
     fun skipNext(context: Context, alarmId: String) {
@@ -166,10 +174,13 @@ object AlarmActions {
             NotificationHelper.cancelAlarmNotification(context, alarmId)
             return
         }
-        val snoozeMinutes = alarm.resolveSnoozeMinutes(settings)
+        val snoozeMinutes = alarm.nextSnoozeMinutes(settings)
         AlarmScheduler(context).cancelRegular(alarmId)
         val targetMillis = System.currentTimeMillis() + snoozeMinutes * 60_000L
-        val updated = alarm.copy(snoozedUntilEpochMillis = targetMillis)
+        val updated = alarm.copy(
+            snoozedUntilEpochMillis = targetMillis,
+            snoozeCount = alarm.snoozeCount + 1
+        )
         repository.saveAlarms(repository.loadAlarms().map { if (it.id == alarmId) updated else it })
         AlarmScheduler(context).scheduleSnooze(alarm, snoozeMinutes)
         NotificationHelper.cancelAlarmNotification(context, alarmId)

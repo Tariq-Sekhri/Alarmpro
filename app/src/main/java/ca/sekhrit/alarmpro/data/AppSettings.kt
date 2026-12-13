@@ -24,6 +24,8 @@ enum class AlarmSortMode(val label: String) {
 data class AppSettings(
     val defaultSnoozeEnabled: Boolean = true,
     val defaultSnoozeMinutes: Int = 10,
+    /** Minutes each further snooze is shortened by; 0 disables the reduction. */
+    val snoozeReductionMinutes: Int = 0,
     val defaultVibrate: Boolean = true,
     val defaultReadLabelAloud: Boolean = false,
     val defaultAlarmSoundUri: String? = null,
@@ -58,6 +60,22 @@ data class AppSettings(
 
 fun Alarm.resolveSnoozeMinutes(settings: AppSettings): Int =
     snoozeMinutes ?: settings.defaultSnoozeMinutes
+
+/** Shortest snooze the reduction can produce. */
+const val MIN_REDUCED_SNOOZE_MINUTES = 1
+
+/**
+ * Length of the next snooze. Every snooze already taken in the current series
+ * shortens it by [AppSettings.snoozeReductionMinutes], never below
+ * [MIN_REDUCED_SNOOZE_MINUTES] (or the base length if that is already shorter).
+ */
+fun Alarm.nextSnoozeMinutes(settings: AppSettings): Int {
+    val base = resolveSnoozeMinutes(settings)
+    val reduction = settings.snoozeReductionMinutes
+    if (reduction <= 0 || snoozeCount <= 0) return base
+    val reduced = base.toLong() - reduction.toLong() * snoozeCount
+    return reduced.coerceAtLeast(minOf(base, MIN_REDUCED_SNOOZE_MINUTES).toLong()).toInt()
+}
 
 fun Alarm.isSnoozeAllowed(settings: AppSettings): Boolean =
     snoozeEnabled && settings.defaultSnoozeEnabled
