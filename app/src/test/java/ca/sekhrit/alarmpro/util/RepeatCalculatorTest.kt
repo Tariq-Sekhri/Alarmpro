@@ -8,6 +8,7 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.util.Locale
 
 class RepeatCalculatorTest {
     @Test
@@ -22,9 +23,16 @@ class RepeatCalculatorTest {
             scheduledDate,
             RepeatCalculator.nextTriggerDate(alarm, LocalDate.of(2026, 9, 20), LocalTime.NOON)
         )
-        assertEquals(
-            "09-21: MON",
-            RepeatCalculator.alarmCardRepeatLine(alarm, LocalDateTime.of(2026, 9, 20, 12, 0))
-        )
+        // The weekday abbreviation follows the default locale (de: "MO."), so pin it.
+        val previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try {
+            assertEquals(
+                "09-21: MON",
+                RepeatCalculator.alarmCardRepeatLine(alarm, LocalDateTime.of(2026, 9, 20, 12, 0))
+            )
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
     }
 }
