@@ -17,6 +17,11 @@ import ca.sekhrit.alarmpro.data.TimerState
 import ca.sekhrit.alarmpro.receiver.AlarmScheduler
 import ca.sekhrit.alarmpro.receiver.NotificationHelper
 import ca.sekhrit.alarmpro.receiver.TimerScheduler
+import ca.sekhrit.alarmpro.domain.AlarmActions
+import ca.sekhrit.alarmpro.util.AlarmSearch
+import ca.sekhrit.alarmpro.util.AlarmSearchMode
+import ca.sekhrit.alarmpro.util.AlarmSearchQuery
+import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Calendar
 
@@ -39,6 +44,7 @@ class AlarmClockCommandActivity : Activity() {
     private fun handleCommand(command: Intent) {
         when (command.action) {
             AlarmClock.ACTION_SET_ALARM -> setAlarm(command)
+            ACTION_DELETE_ALARM -> deleteAlarm(command)
             AlarmClock.ACTION_SET_TIMER -> setTimer(command)
             AlarmClock.ACTION_SHOW_ALARMS -> openMain("alarm")
             AlarmClock.ACTION_SHOW_TIMERS -> openMain("timer")
@@ -48,6 +54,12 @@ class AlarmClockCommandActivity : Activity() {
             "com.android.deskclock.action.RESET_STOPWATCH" -> openMain("stopwatch", command = "RESET_STOPWATCH")
             else -> openMain("alarm")
         }
+    }
+
+    private companion object {
+        // AlarmClock.ACTION_DELETE_ALARM is @hide in the public SDK, so the
+        // action string is used directly. Assistant sends exactly this action.
+        const val ACTION_DELETE_ALARM = "android.intent.action.DELETE_ALARM"
     }
 
     private fun openFeature(feature: String?) {
@@ -70,7 +82,12 @@ class AlarmClockCommandActivity : Activity() {
             val mappedDays = days.map { if (it == Calendar.SUNDAY) 7 else it - 1 }.toSet()
             RepeatSchedule(type = RepeatType.WEEKLY, daysOfWeek = mappedDays)
         } else {
-            RepeatSchedule()
+            // One-time alarm: ring today if the time is still ahead, otherwise tomorrow.
+            // Without this a past time would be scheduled in the past and ring immediately.
+            val today = LocalDate.now()
+            val target = LocalTime.of(hour, minute)
+            val date = if (target.isAfter(LocalTime.now())) today else today.plusDays(1)
+            RepeatSchedule(anchorEpochDay = date.toEpochDay())
         }
 
         val settings = SettingsRepository(this).load()
@@ -78,7 +95,7 @@ class AlarmClockCommandActivity : Activity() {
             time = LocalTime.of(hour, minute),
             label = command.getStringExtra(AlarmClock.EXTRA_MESSAGE).orEmpty().trim(),
             repeat = repeatSchedule,
-            vibrate = settings.defaultVibrate,
+            vibrate = command.getBooleanExtra(AlarmClock.EXTRA_VIBRATE, settings.defaultVibrate),
             readLabelAloud = settings.defaultReadLabelAloud,
             snoozeEnabled = settings.defaultSnoozeEnabled,
             snoozeMinutes = settings.defaultSnoozeMinutes,
@@ -91,7 +108,70 @@ class AlarmClockCommandActivity : Activity() {
         val repository = AlarmRepository(this)
         repository.saveAlarms(repository.loadAlarms() + alarm)
         AlarmScheduler(this).schedule(alarm)
-        openMain("alarm", "Alarm set for %02d:%02d".format(hour, minute))
+        val confirmation = "Alarm set for %02d:%02d".format(hour, minute)
+        if (command.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false)) {
+            finishWithToast(confirmation)
+        } else {
+            openMain("alarm", confirmation)
+        }
+    }
+
+    /**
+     * AlarmClock.ACTION_DELETE_ALARM: deletes alarms selected by
+     * EXTRA_ALARM_SEARCH_MODE (all / next / time / label). Without a search
+     * mode it is inferred from the other extras. Never opens the UI so a voice
+     * command stays in the background.
+     */
+    private fun deleteAlarm(command: Intent) {
+        val query = parseSearchQuery(command)
+        if (query == null) {
+            openMain("alarm")
+            return
+        }
+        val matches = AlarmSearch.find(AlarmRepository(this).loadAlarms(), query)
+        val deleted = AlarmActions.delete(this, matches.map { it.id }.toSet())
+        finishWithToast(
+            when (deleted.size) {
+                0 -> "No matching alarm found"
+                1 -> "Alarm deleted"
+                else -> "${deleted.size} alarms deleted"
+            }
+        )
+    }
+
+    private fun parseSearchQuery(command: Intent): AlarmSearchQuery? {
+        val hour24 = resolveHour(command)
+        val minute = command.getIntExtra(AlarmClock.EXTRA_MINUTES, -1).takeIf { it in 0..59 }
+        val label = command.getStringExtra(AlarmClock.EXTRA_MESSAGE)?.trim()?.takeIf { it.isNotEmpty() }
+
+        val mode = when (command.getStringExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE)) {
+            AlarmClock.ALARM_SEARCH_MODE_ALL -> AlarmSearchMode.ALL
+            AlarmClock.ALARM_SEARCH_MODE_NEXT -> AlarmSearchMode.NEXT
+            AlarmClock.ALARM_SEARCH_MODE_TIME -> AlarmSearchMode.TIME
+            AlarmClock.ALARM_SEARCH_MODE_LABEL -> AlarmSearchMode.LABEL
+            else -> when {
+                hour24 != null && minute != null -> AlarmSearchMode.TIME
+                label != null -> AlarmSearchMode.LABEL
+                else -> return null
+            }
+        }
+        return AlarmSearchQuery(mode, hour24, minute, label)
+    }
+
+    /** Resolves EXTRA_HOUR (+ optional EXTRA_IS_PM for 12-hour values) to 0..23. */
+    private fun resolveHour(command: Intent): Int? {
+        val hour = command.getIntExtra(AlarmClock.EXTRA_HOUR, -1)
+        if (hour !in 0..23) return null
+        if (command.hasExtra(AlarmClock.EXTRA_IS_PM) && hour in 1..12) {
+            val pm = command.getBooleanExtra(AlarmClock.EXTRA_IS_PM, false)
+            return hour % 12 + if (pm) 12 else 0
+        }
+        return hour
+    }
+
+    private fun finishWithToast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        finish()
     }
 
     private fun setTimer(command: Intent) {
@@ -132,7 +212,8 @@ class AlarmClockCommandActivity : Activity() {
 
     private fun openMain(tab: String, confirmation: String? = null, command: String? = null) {
         startActivity(Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(MainActivity.EXTRA_TARGET_TAB, tab)
             command?.let { putExtra(MainActivity.EXTRA_STOPWATCH_COMMAND, it) }
         })
