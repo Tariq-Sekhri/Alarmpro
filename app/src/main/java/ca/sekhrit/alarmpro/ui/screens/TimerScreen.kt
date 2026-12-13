@@ -87,6 +87,8 @@ import ca.sekhrit.alarmpro.viewmodel.AlarmViewModel
 import ca.sekhrit.alarmpro.viewmodel.TimerViewModel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -174,7 +176,7 @@ fun TimerScreen(
 
     if (showAddDialog) {
         DurationPickerDialog(
-            title = "Timer Duration:",
+            title = Strings.get(R.string.timer_duration),
             designOption = timerDesignOption,
             onDesignOptionChange = { timerDesignOption = it },
             onDismiss = { showAddDialog = false },
@@ -187,7 +189,7 @@ fun TimerScreen(
 
     editPreset?.let { preset ->
         DurationPickerDialog(
-            title = "Timer Duration:",
+            title = Strings.get(R.string.timer_duration),
             initialTotalSeconds = preset.totalSeconds,
             initialLabel = preset.label,
             designOption = timerDesignOption,
@@ -203,7 +205,7 @@ fun TimerScreen(
     if (showGroupDialog) {
         AlertDialog(
             onDismissRequest = { showGroupDialog = false },
-            title = { Text("Create group") },
+            title = { Text(Strings.get(R.string.create_group)) },
             text = {
                 OutlinedTextField(
                     value = groupLabelInput,
@@ -221,10 +223,10 @@ fun TimerScreen(
                         showGroupDialog = false
                         exitSelectionMode()
                     }
-                ) { Text("Create") }
+                ) { Text(Strings.get(R.string.create)) }
             },
             dismissButton = {
-                TextButton(onClick = { showGroupDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showGroupDialog = false }) { Text(Strings.get(R.string.cancel)) }
             }
         )
     }
@@ -232,7 +234,7 @@ fun TimerScreen(
     renameGroupId?.let { groupId ->
         AlertDialog(
             onDismissRequest = { renameGroupId = null },
-            title = { Text("Rename group") },
+            title = { Text(Strings.get(R.string.rename_group)) },
             text = {
                 OutlinedTextField(
                     value = renameGroupLabel,
@@ -247,10 +249,10 @@ fun TimerScreen(
                         viewModel.renameGroup(groupId, renameGroupLabel)
                         renameGroupId = null
                     }
-                ) { Text("Save") }
+                ) { Text(Strings.get(R.string.save)) }
             },
             dismissButton = {
-                TextButton(onClick = { renameGroupId = null }) { Text("Cancel") }
+                TextButton(onClick = { renameGroupId = null }) { Text(Strings.get(R.string.cancel)) }
             }
         )
     }
@@ -264,7 +266,7 @@ fun TimerScreen(
             TopAppBar(
                 title = {
                     ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(
-                        if (selectionMode) "${selectedIds.size} selected" else "Countdown Timer"
+                        if (selectionMode) Strings.get(R.string.n_selected, selectedIds.size) else Strings.get(R.string.countdown_timer)
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -273,7 +275,7 @@ fun TimerScreen(
                 navigationIcon = {
                     if (selectionMode) {
                         IconButton(onClick = { exitSelectionMode() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Exit selection")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.exit_selection))
                         }
                     }
                 },
@@ -286,7 +288,7 @@ fun TimerScreen(
                             },
                             enabled = selectedIds.isNotEmpty()
                         ) {
-                            Icon(Icons.Default.Folder, contentDescription = "Group selected")
+                            Icon(Icons.Default.Folder, contentDescription = Strings.get(R.string.group_selected))
                         }
                         IconButton(
                             onClick = {
@@ -295,19 +297,19 @@ fun TimerScreen(
                             },
                             enabled = selectedIds.isNotEmpty()
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete selected timers")
+                            Icon(Icons.Default.Delete, contentDescription = Strings.get(R.string.delete_selected_timers))
                         }
                     } else {
                         Box {
                             IconButton(onClick = { showSortMenu = true }) {
-                                Icon(Icons.Default.Sort, contentDescription = "Sort timers")
+                                Icon(Icons.Default.Sort, contentDescription = Strings.get(R.string.sort_timers))
                             }
                             DropdownMenu(
                                 expanded = showSortMenu,
                                 onDismissRequest = { showSortMenu = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Active Timers First") },
+                                    text = { Text(Strings.get(R.string.active_timers_first)) },
                                     onClick = {
                                         settingsViewModel.updateSettings(
                                             settings.copy(activeTimersFirst = !settings.activeTimersFirst)
@@ -316,27 +318,27 @@ fun TimerScreen(
                                     },
                                     trailingIcon = {
                                         if (settings.activeTimersFirst) {
-                                            Icon(Icons.Default.Check, contentDescription = "Checked")
+                                            Icon(Icons.Default.Check, contentDescription = Strings.get(R.string.checked))
                                         }
                                     }
                                 )
                                 HorizontalDivider()
                                 DropdownMenuItem(
-                                    text = { Text("Manual (Drag to reorder)") },
+                                    text = { Text(Strings.get(R.string.manual_drag_to_reorder)) },
                                     onClick = {
                                         settingsViewModel.updateSettings(settings.copy(timerSortMode = TimerSortMode.MANUAL))
                                         showSortMenu = false
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Time (Shortest first)") },
+                                    text = { Text(Strings.get(R.string.time_shortest_first)) },
                                     onClick = {
                                         settingsViewModel.updateSettings(settings.copy(timerSortMode = TimerSortMode.TIME_ASC))
                                         showSortMenu = false
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Time (Longest first)") },
+                                    text = { Text(Strings.get(R.string.time_longest_first)) },
                                     onClick = {
                                         settingsViewModel.updateSettings(settings.copy(timerSortMode = TimerSortMode.TIME_DESC))
                                         showSortMenu = false
@@ -345,7 +347,7 @@ fun TimerScreen(
                             }
                         }
                         IconButton(onClick = onOpenSettings) {
-                            Icon(Icons.Default.Settings, contentDescription = "Settings")
+                            Icon(Icons.Default.Settings, contentDescription = Strings.get(R.string.settings))
                         }
                     }
                 }
@@ -359,7 +361,7 @@ fun TimerScreen(
                     containerColor = ElectricCyan,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Icon(Icons.Default.HourglassEmpty, contentDescription = "Add timer")
+                    Icon(Icons.Default.HourglassEmpty, contentDescription = Strings.get(R.string.add_timer))
                 }
             }
         },
@@ -386,7 +388,7 @@ fun TimerScreen(
                         modifier = Modifier.padding(end = 12.dp)
                     )
                     Text(
-                        text = nextHeader ?: "No Timers Set",
+                        text = nextHeader ?: Strings.get(R.string.no_timers_set),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                         color = if (isActive) {
@@ -397,7 +399,7 @@ fun TimerScreen(
                     )
                     if (!selectionMode && settings.largerButtons) {
                         IconButton(onClick = { showAddDialog = true }) {
-                            Icon(Icons.Default.HourglassEmpty, contentDescription = "Add timer", tint = ElectricCyan)
+                            Icon(Icons.Default.HourglassEmpty, contentDescription = Strings.get(R.string.add_timer), tint = ElectricCyan)
                         }
                     }
                 }
@@ -539,7 +541,7 @@ private fun TimerGroupHeaderCard(
         if (sortMode == TimerSortMode.MANUAL && !selectionMode) {
             Icon(
                 Icons.Default.DragHandle,
-                contentDescription = "Reorder",
+                contentDescription = Strings.get(R.string.reorder),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = dragModifier.padding(end = 8.dp)
             )
@@ -553,7 +555,7 @@ private fun TimerGroupHeaderCard(
             IconButton(onClick = onToggleExpand) {
                 Icon(
                     imageVector = if (header.group.isCollapsed) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
-                    contentDescription = if (header.group.isCollapsed) "Expand group" else "Collapse group"
+                    contentDescription = if (header.group.isCollapsed) Strings.get(R.string.expand_group) else Strings.get(R.string.collapse_group)
                 )
             }
         }
@@ -577,9 +579,9 @@ private fun TimerGroupHeaderCard(
             }
             Text(
                 text = buildString {
-                    append("${header.presets.size} timers")
-                    if (header.group.isCollapsed) append(" · collapsed")
-                    if (header.isActive) append(" · active")
+                    append(Strings.plural(R.plurals.timers_count, header.presets.size, header.presets.size))
+                    if (header.group.isCollapsed) append(" · " + Strings.get(R.string.collapsed))
+                    if (header.isActive) append(" · " + Strings.get(R.string.active))
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -589,11 +591,11 @@ private fun TimerGroupHeaderCard(
         if (!selectionMode) {
             Box {
                 IconButton(onClick = { showMenu = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Group options")
+                    Icon(Icons.Default.MoreVert, contentDescription = Strings.get(R.string.group_options))
                 }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Rename group") },
+                        text = { Text(Strings.get(R.string.rename_group)) },
                         onClick = {
                             showMenu = false
                             onRename()
@@ -601,7 +603,7 @@ private fun TimerGroupHeaderCard(
                         leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, contentDescription = null) }
                     )
                     DropdownMenuItem(
-                        text = { Text("Ungroup timers") },
+                        text = { Text(Strings.get(R.string.ungroup_timers)) },
                         onClick = {
                             showMenu = false
                             onUngroup()
@@ -609,7 +611,7 @@ private fun TimerGroupHeaderCard(
                         leadingIcon = { Icon(Icons.Default.FolderOff, contentDescription = null) }
                     )
                     DropdownMenuItem(
-                        text = { Text("Delete group") },
+                        text = { Text(Strings.get(R.string.delete_group)) },
                         onClick = {
                             showMenu = false
                             onDeleteGroup()
@@ -679,14 +681,14 @@ private fun TimerPresetCard(
                         IconButton(onClick = { onToggle(!isRunning) }) {
                             Icon(
                                 imageVector = if (isRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isRunning) "Pause timer" else "Start timer",
+                                contentDescription = if (isRunning) Strings.get(R.string.pause_timer) else Strings.get(R.string.start_timer),
                                 tint = if (isRunning) ElectricCyan else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         IconButton(onClick = onRestart) {
                             Icon(
                                 Icons.Default.Refresh,
-                                contentDescription = "Restart timer",
+                                contentDescription = Strings.get(R.string.restart_timer),
                                 tint = if (isRunning) ElectricCyan else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -694,7 +696,7 @@ private fun TimerPresetCard(
                         IconButton(onClick = onRestart) {
                             Icon(
                                 Icons.Default.Refresh,
-                                contentDescription = "Restart timer",
+                                contentDescription = Strings.get(R.string.restart_timer),
                                 tint = if (isRunning) ElectricCyan else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -711,11 +713,11 @@ private fun TimerPresetCard(
                     var showMenu by remember { mutableStateOf(false) }
                     Box {
                         IconButton(onClick = { showMenu = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "Timer options")
+                            Icon(Icons.Default.MoreVert, contentDescription = Strings.get(R.string.timer_options))
                         }
                         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                             DropdownMenuItem(
-                                text = { Text("Edit timer") },
+                                text = { Text(Strings.get(R.string.edit_timer)) },
                                 onClick = {
                                     showMenu = false
                                     onEdit()
@@ -724,7 +726,7 @@ private fun TimerPresetCard(
                             )
                             if (group != null) {
                                 DropdownMenuItem(
-                                    text = { Text("Remove from group") },
+                                    text = { Text(Strings.get(R.string.remove_from_group)) },
                                     onClick = {
                                         showMenu = false
                                         onRemoveFromGroup()
@@ -733,7 +735,7 @@ private fun TimerPresetCard(
                                 )
                             }
                             DropdownMenuItem(
-                                text = { Text("Delete timer") },
+                                text = { Text(Strings.get(R.string.delete_timer)) },
                                 onClick = {
                                     showMenu = false
                                     onDelete()
@@ -760,7 +762,7 @@ private fun TimerPresetCard(
                     if (sortMode == TimerSortMode.MANUAL && !selectionMode && group == null) {
                         Icon(
                             Icons.Default.DragHandle,
-                            contentDescription = "Reorder",
+                            contentDescription = Strings.get(R.string.reorder),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = dragModifier.padding(end = 8.dp)
                         )

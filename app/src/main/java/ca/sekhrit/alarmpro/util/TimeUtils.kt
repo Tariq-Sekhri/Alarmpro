@@ -7,6 +7,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import ca.sekhrit.alarmpro.R
 
 data class NextAlarmHeader(
     val timeLine: String,
@@ -67,7 +68,7 @@ object TimeUtils {
 
     fun formatAlarmEditCountdown(triggerEpochMillis: Long, nowEpochMillis: Long): String {
         val remainingMillis = (triggerEpochMillis - nowEpochMillis).coerceAtLeast(0L)
-        if (remainingMillis < 60_000L) return "in less than a minute"
+        if (remainingMillis < 60_000L) return Strings.get(R.string.in_less_than_a_minute)
         val totalMinutes = (remainingMillis + 59_999L) / 60_000L
 
         val weeks = totalMinutes / (7L * 24L * 60L)
@@ -81,14 +82,13 @@ object TimeUtils {
             if (weeks == 0L && days == 0L && minutes > 0L) add(pluralize(minutes, "minute"))
         }
         val body = if (parts.size <= 1) parts.first() else {
-            parts.dropLast(1).joinToString(", ") + " and " + parts.last()
+            Strings.get(R.string.list_and, parts.dropLast(1).joinToString(", "), parts.last())
         }
-        return "in $body"
+        return Strings.get(R.string.in_duration, body)
     }
 
     private fun formatSnoozeUnit(value: Int, unit: String): String {
-        val label = if (value == 1) unit else "${unit}s"
-        return "$value $label"
+        return unitText(value.toLong(), unit)
     }
 
     fun snoozeMinutesFromDurationSeconds(totalSeconds: Int): Int =
@@ -137,16 +137,25 @@ object TimeUtils {
         val hours = totalMinutes / 60
         val minutes = totalMinutes % 60
         val body = when {
-            totalMinutes < 1 -> "less than a minute from now"
-            hours == 0L -> pluralize(minutes, "minute") + " from now"
-            minutes == 0L -> pluralize(hours, "hour") + " from now"
-            else -> pluralize(hours, "hour") + " and " + pluralize(minutes, "minute") + " from now"
+            totalMinutes < 1 -> Strings.get(R.string.less_than_a_minute_from_now)
+            hours == 0L -> Strings.get(R.string.duration_from_now, pluralize(minutes, "minute"))
+            minutes == 0L -> Strings.get(R.string.duration_from_now, pluralize(hours, "hour"))
+            else -> Strings.get(R.string.duration_from_now, Strings.get(R.string.list_and, pluralize(hours, "hour"), pluralize(minutes, "minute")))
         }
         return "($body)"
     }
 
     private fun pluralize(value: Long, unit: String): String {
-        val label = if (value == 1L) unit else "${unit}s"
-        return "$value $label"
+        return unitText(value, unit)
+    }
+
+    private fun unitText(value: Long, unit: String): String {
+        val id = when (unit) {
+            "week" -> R.plurals.unit_weeks
+            "day" -> R.plurals.unit_days
+            "hour" -> R.plurals.unit_hours
+            else -> R.plurals.unit_minutes
+        }
+        return Strings.plural(id, value.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), value)
     }
 }

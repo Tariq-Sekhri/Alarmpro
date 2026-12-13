@@ -24,6 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import ca.sekhrit.alarmpro.ui.theme.CardSurface
 import ca.sekhrit.alarmpro.ui.theme.ElectricCyan
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @Composable
 fun AppBottomBar(
@@ -33,37 +35,37 @@ fun AppBottomBar(
 ) {
     NavigationBar(containerColor = CardSurface) {
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Alarm, contentDescription = "Alarm") },
-            label = { AutoSizingMenuText("Alarm") },
+            icon = { Icon(Icons.Default.Alarm, contentDescription = Strings.get(R.string.alarm)) },
+            label = { AutoSizingMenuText(Strings.get(R.string.alarm)) },
             selected = selectedTabIndex == 0,
             colors = navColors(),
             onClick = { onTabSelected(0) }
         )
         NavigationBarItem(
-            icon = { Icon(Icons.Default.HourglassEmpty, contentDescription = "Timer") },
-            label = { AutoSizingMenuText("Timer") },
+            icon = { Icon(Icons.Default.HourglassEmpty, contentDescription = Strings.get(R.string.timer)) },
+            label = { AutoSizingMenuText(Strings.get(R.string.timer)) },
             selected = selectedTabIndex == 1,
             colors = navColors(),
             onClick = { onTabSelected(1) }
         )
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Timer, contentDescription = "Stopwatch") },
-            label = { AutoSizingMenuText("Stopwatch") },
+            icon = { Icon(Icons.Default.Timer, contentDescription = Strings.get(R.string.stopwatch)) },
+            label = { AutoSizingMenuText(Strings.get(R.string.stopwatch)) },
             selected = selectedTabIndex == 2,
             colors = navColors(),
             onClick = { onTabSelected(2) }
         )
         NavigationBarItem(
-            icon = { Icon(Icons.Default.AccessTime, contentDescription = "Clock") },
-            label = { AutoSizingMenuText("Clock") },
+            icon = { Icon(Icons.Default.AccessTime, contentDescription = Strings.get(R.string.clock)) },
+            label = { AutoSizingMenuText(Strings.get(R.string.clock)) },
             selected = selectedTabIndex == 3,
             colors = navColors(),
             onClick = { onTabSelected(3) }
         )
         if (notesEnabled) {
             NavigationBarItem(
-                icon = { Icon(Icons.Default.NoteAlt, contentDescription = "Notes") },
-                label = { AutoSizingMenuText("Notes") },
+                icon = { Icon(Icons.Default.NoteAlt, contentDescription = Strings.get(R.string.notes)) },
+                label = { AutoSizingMenuText(Strings.get(R.string.notes)) },
                 selected = selectedTabIndex == 4,
                 colors = navColors(),
                 onClick = { onTabSelected(4) }

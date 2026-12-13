@@ -90,6 +90,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import ca.sekhrit.alarmpro.ui.screens.NotesScreen
+import ca.sekhrit.alarmpro.util.Strings
 
 class MainActivity : ComponentActivity() {
     private val alarmViewModel: AlarmViewModel by viewModels()
@@ -314,7 +315,7 @@ class MainActivity : ComponentActivity() {
             updatePipContent(
                 PipContent.Timer(
                     timerId = timer.id,
-                    label = timer.label.ifBlank { "Timer" },
+                    label = timer.label.ifBlank { Strings.get(R.string.timer) },
                     remainingSeconds = timer.liveRemainingSeconds(clock),
                     endTimeMillis = timer.endTimeMillis,
                     isRunning = timer.isRunning
@@ -376,25 +377,25 @@ class MainActivity : ComponentActivity() {
         is PipContent.Timer -> listOf(
             remoteAction(
                 if (content.isRunning) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
-                if (content.isRunning) "Pause" else "Resume",
+                if (content.isRunning) Strings.get(R.string.pause) else Strings.get(R.string.resume),
                 timerActionIntent(content.timerId, if (content.isRunning) TimerActionReceiver.ACTION_PAUSE else TimerActionReceiver.ACTION_RESUME, 1)
             ),
             remoteAction(
                 R.drawable.ic_pip_stop,
-                "Stop",
+                Strings.get(R.string.stop),
                 timerActionIntent(content.timerId, TimerActionReceiver.ACTION_CLOSE, 2)
             )
         )
         is PipContent.Stopwatch -> listOf(
             remoteAction(
                 if (content.isRunning) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
-                if (content.isRunning) "Pause" else "Resume",
+                if (content.isRunning) Strings.get(R.string.pause) else Strings.get(R.string.resume),
                 stopwatchActionIntent(content.stopwatchId, StopwatchActionReceiver.ACTION_TOGGLE, 1)
             ),
-            remoteAction(android.R.drawable.ic_input_add, "Lap", stopwatchActionIntent(content.stopwatchId, StopwatchActionReceiver.ACTION_ADD_LAP, 2)),
+            remoteAction(android.R.drawable.ic_input_add, Strings.get(R.string.lap), stopwatchActionIntent(content.stopwatchId, StopwatchActionReceiver.ACTION_ADD_LAP, 2)),
             remoteAction(
                 R.drawable.ic_pip_stop,
-                "Stop",
+                Strings.get(R.string.stop),
                 stopwatchActionIntent(content.stopwatchId, StopwatchActionReceiver.ACTION_RESET, 3)
             )
         )
@@ -500,7 +501,7 @@ private fun PipTimerSync(
             timersForPip.singleOrNull()?.let { timer ->
                 PipContent.Timer(
                     timerId = timer.id,
-                    label = timer.label.ifBlank { "Timer" },
+                    label = timer.label.ifBlank { Strings.get(R.string.timer) },
                     remainingSeconds = timer.liveRemainingSeconds(timerClockMillis),
                     endTimeMillis = timer.endTimeMillis,
                     isRunning = timer.isRunning
@@ -515,7 +516,7 @@ private fun PipDisplay(content: PipContent) {
     val displayContent = content
     val title = when (displayContent) {
         is PipContent.Timer -> displayContent.label
-        is PipContent.Stopwatch -> "Stopwatch"
+        is PipContent.Stopwatch -> Strings.get(R.string.stopwatch)
     }
     var displaySeconds by remember(displayContent) { mutableStateOf(pipDisplaySeconds(displayContent)) }
     val isRunning = when (displayContent) {
@@ -578,7 +579,7 @@ private fun PipDisplay(content: PipContent) {
             ) {
                 Icon(
                     imageVector = if (isRunning) Icons.Default.PlayArrow else Icons.Default.Pause,
-                    contentDescription = if (isRunning) "Running" else "Paused",
+                    contentDescription = if (isRunning) Strings.get(R.string.running) else Strings.get(R.string.paused),
                     tint = if (isRunning) Color(0xFF4DE3C1) else Color(0xFFFFC857),
                     modifier = Modifier.size(14.dp)
                 )
@@ -653,7 +654,7 @@ fun MainScreen(
                     timer?.let {
                         PipContent.Timer(
                             timerId = it.id,
-                            label = it.label.ifBlank { "Timer" },
+                            label = it.label.ifBlank { Strings.get(R.string.timer) },
                             remainingSeconds = it.liveRemainingSeconds(timerClockMillis),
                             endTimeMillis = it.endTimeMillis,
                             isRunning = it.isRunning

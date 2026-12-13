@@ -79,6 +79,8 @@ import ca.sekhrit.alarmpro.util.AlarmGrouping
 import ca.sekhrit.alarmpro.util.RepeatCalculator
 import ca.sekhrit.alarmpro.util.TimeUtils
 import ca.sekhrit.alarmpro.viewmodel.AlarmViewModel
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -173,11 +175,11 @@ fun ArchivedAlarmsScreen(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete archived alarms") },
+            title = { Text(Strings.get(R.string.delete_archived_alarms)) },
             text = {
                 Text(
-                    if (selectedIds.size == 1) "Delete this archived alarm?"
-                    else "Delete ${selectedIds.size} archived alarms?"
+                    if (selectedIds.size == 1) Strings.get(R.string.delete_this_archived_alarm)
+                    else Strings.get(R.string.delete_n_archived_alarms, selectedIds.size)
                 )
             },
             confirmButton = {
@@ -188,12 +190,12 @@ fun ArchivedAlarmsScreen(
                         exitSelectionMode()
                     }
                 ) {
-                    Text("Delete")
+                    Text(Strings.get(R.string.delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text(Strings.get(R.string.cancel))
                 }
             }
         )
@@ -202,9 +204,9 @@ fun ArchivedAlarmsScreen(
     deleteGroupId?.let { groupId ->
         AlertDialog(
             onDismissRequest = { deleteGroupId = null },
-            title = { Text("Delete archived group") },
+            title = { Text(Strings.get(R.string.delete_archived_group)) },
             text = {
-                Text("Delete \"$deleteGroupLabel\" and all archived alarms in this group?")
+                Text(Strings.get(R.string.delete_group_and_archived, deleteGroupLabel))
             },
             confirmButton = {
                 TextButton(
@@ -213,12 +215,12 @@ fun ArchivedAlarmsScreen(
                         deleteGroupId = null
                     }
                 ) {
-                    Text("Delete")
+                    Text(Strings.get(R.string.delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleteGroupId = null }) {
-                    Text("Cancel")
+                    Text(Strings.get(R.string.cancel))
                 }
             }
         )
@@ -229,10 +231,10 @@ fun ArchivedAlarmsScreen(
         topBar = {
             if (selectionMode) {
                 TopAppBar(
-                    title = { AutoSizingTopAppBarTitle("${selectedIds.size} selected") },
+                    title = { AutoSizingTopAppBarTitle(Strings.get(R.string.n_selected, selectedIds.size)) },
                     navigationIcon = {
                         IconButton(onClick = { exitSelectionMode() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Exit selection")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.exit_selection))
                         }
                     },
                     actions = {
@@ -245,7 +247,7 @@ fun ArchivedAlarmsScreen(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = "Select all")
+                            Icon(Icons.Default.CheckCircle, contentDescription = Strings.get(R.string.select_all))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -255,16 +257,16 @@ fun ArchivedAlarmsScreen(
             } else {
                 Column {
                     TopAppBar(
-                        title = { AutoSizingTopAppBarTitle("Archived alarms") },
+                        title = { AutoSizingTopAppBarTitle(Strings.get(R.string.archived_alarms)) },
                         navigationIcon = {
                             IconButton(onClick = onBack) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.back))
                             }
                         },
                         actions = {
                             if (archivedAlarms.isNotEmpty()) {
                                 IconButton(onClick = { if (showSearch) closeSearch() else showSearch = true }) {
-                                    Icon(Icons.Default.Search, contentDescription = "Search archived alarms")
+                                    Icon(Icons.Default.Search, contentDescription = Strings.get(R.string.search_archived_alarms))
                                 }
                             }
                         },
@@ -276,7 +278,7 @@ fun ArchivedAlarmsScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search archived alarms") },
+                            placeholder = { Text(Strings.get(R.string.search_archived_alarms)) },
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -340,17 +342,17 @@ fun ArchivedAlarmsScreen(
                             modifier = Modifier.size(48.dp)
                         )
                         Text(
-                            text = "No archived alarms",
+                            text = Strings.get(R.string.no_archived_alarms),
                             style = MaterialTheme.typography.titleLarge
                         )
                         Text(
-                            text = "Archived alarms and groups will appear here.",
+                            text = Strings.get(R.string.archived_alarms_and_groups_will_appear_her),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 } else {
                     Text(
-                        text = "No matching archived alarms",
+                        text = Strings.get(R.string.no_matching_archived_alarms),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -510,7 +512,7 @@ private fun ArchivedGroupHeaderCard(
             IconButton(onClick = onToggleExpand) {
                 Icon(
                     imageVector = if (header.group.isCollapsed) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
-                    contentDescription = if (header.group.isCollapsed) "Expand group" else "Collapse group"
+                    contentDescription = if (header.group.isCollapsed) Strings.get(R.string.expand_group) else Strings.get(R.string.collapse_group)
                 )
             }
         }
@@ -535,8 +537,8 @@ private fun ArchivedGroupHeaderCard(
             Text(
                 text = buildString {
                     val count = header.alarms.size
-                    append(if (count == 1) "1 alarm" else "$count alarms")
-                    if (header.group.isCollapsed) append(" · collapsed")
+                    append(Strings.plural(R.plurals.alarms_count, count, count))
+                    if (header.group.isCollapsed) append(" · " + Strings.get(R.string.collapsed))
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -547,17 +549,17 @@ private fun ArchivedGroupHeaderCard(
             IconButton(onClick = onUnarchiveGroup) {
                 Icon(
                     Icons.Default.Unarchive,
-                    contentDescription = "Unarchive group",
+                    contentDescription = Strings.get(R.string.unarchive_group),
                     tint = ElectricCyan
                 )
             }
             Box {
                 IconButton(onClick = { showMenu = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Archived group options")
+                    Icon(Icons.Default.MoreVert, contentDescription = Strings.get(R.string.archived_group_options))
                 }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Unarchive group") },
+                        text = { Text(Strings.get(R.string.unarchive_group)) },
                         onClick = {
                             showMenu = false
                             onUnarchiveGroup()
@@ -565,7 +567,7 @@ private fun ArchivedGroupHeaderCard(
                         leadingIcon = { Icon(Icons.Default.Unarchive, contentDescription = null) }
                     )
                     DropdownMenuItem(
-                        text = { Text("Delete group") },
+                        text = { Text(Strings.get(R.string.delete_group)) },
                         onClick = {
                             showMenu = false
                             onDeleteGroup()
@@ -697,7 +699,7 @@ private fun ArchivedAlarmCard(
             IconButton(onClick = onUnarchive) {
                 Icon(
                     Icons.Default.Unarchive,
-                    contentDescription = "Unarchive alarm",
+                    contentDescription = Strings.get(R.string.unarchive_alarm),
                     tint = ElectricCyan
                 )
             }
@@ -705,7 +707,7 @@ private fun ArchivedAlarmCard(
                 IconButton(onClick = { showMenu = true }) {
                     Icon(
                         Icons.Default.MoreVert,
-                        contentDescription = "Archived alarm options",
+                        contentDescription = Strings.get(R.string.archived_alarm_options),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -714,7 +716,7 @@ private fun ArchivedAlarmCard(
                     onDismissRequest = { showMenu = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Unarchive") },
+                        text = { Text(Strings.get(R.string.unarchive)) },
                         onClick = {
                             showMenu = false
                             onUnarchive()
@@ -724,7 +726,7 @@ private fun ArchivedAlarmCard(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Delete") },
+                        text = { Text(Strings.get(R.string.delete)) },
                         onClick = {
                             showMenu = false
                             onDelete()
@@ -756,12 +758,12 @@ private fun ArchivedSelectionBottomBar(
             TextButton(onClick = onUnarchive) {
                 Icon(Icons.Default.Unarchive, contentDescription = null, tint = ElectricCyan)
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Unarchive")
+                Text(Strings.get(R.string.unarchive))
             }
             TextButton(onClick = onDelete) {
                 Icon(Icons.Default.Delete, contentDescription = null, tint = WarmAmber)
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Delete")
+                Text(Strings.get(R.string.delete))
             }
         }
     }

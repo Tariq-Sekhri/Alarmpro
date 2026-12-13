@@ -24,6 +24,7 @@ import ca.sekhrit.alarmpro.util.AlarmSearchQuery
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Calendar
+import ca.sekhrit.alarmpro.util.Strings
 
 /**
  * Handles Android's public alarm-clock contract.  This is deliberately a
@@ -108,7 +109,7 @@ class AlarmClockCommandActivity : Activity() {
         val repository = AlarmRepository(this)
         repository.saveAlarms(repository.loadAlarms() + alarm)
         AlarmScheduler(this).schedule(alarm)
-        val confirmation = "Alarm set for %02d:%02d".format(hour, minute)
+        val confirmation = Strings.get(R.string.alarm_set_for, hour, minute)
         if (command.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false)) {
             finishWithToast(confirmation)
         } else {
@@ -132,9 +133,9 @@ class AlarmClockCommandActivity : Activity() {
         val deleted = AlarmActions.delete(this, matches.map { it.id }.toSet())
         finishWithToast(
             when (deleted.size) {
-                0 -> "No matching alarm found"
-                1 -> "Alarm deleted"
-                else -> "${deleted.size} alarms deleted"
+                0 -> Strings.get(R.string.no_matching_alarm_found)
+                1 -> Strings.get(R.string.alarm_deleted)
+                else -> Strings.get(R.string.n_alarms_deleted, deleted.size)
             }
         )
     }
@@ -207,7 +208,7 @@ class AlarmClockCommandActivity : Activity() {
         repository.saveAll(repository.loadAll() + timer)
         TimerScheduler(this).schedule(timer.id, timer.endTimeMillis, timer.label, timer.totalSeconds)
         NotificationHelper.showActiveTimerNotification(this, timer)
-        openMain("timer", "Timer started")
+        openMain("timer", Strings.get(R.string.timer_started))
     }
 
     private fun openMain(tab: String, confirmation: String? = null, command: String? = null) {
@@ -222,8 +223,8 @@ class AlarmClockCommandActivity : Activity() {
     }
 
     private fun formatTimerLabel(seconds: Int): String = when {
-        seconds % 3_600 == 0 -> "${seconds / 3_600} hr timer"
-        seconds % 60 == 0 -> "${seconds / 60} min timer"
-        else -> "$seconds sec timer"
+        seconds % 3_600 == 0 -> Strings.get(R.string.timer_label_hours, seconds / 3_600)
+        seconds % 60 == 0 -> Strings.get(R.string.timer_label_minutes, seconds / 60)
+        else -> Strings.get(R.string.timer_label_seconds, seconds)
     }
 }

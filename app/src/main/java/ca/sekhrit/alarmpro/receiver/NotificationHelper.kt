@@ -28,6 +28,7 @@ import ca.sekhrit.alarmpro.data.TimerState
 import ca.sekhrit.alarmpro.util.TimeUtils
 import java.time.Instant
 import java.time.ZoneId
+import ca.sekhrit.alarmpro.util.Strings
 
 object NotificationHelper {
     // Ringing is handled by AlarmRingActivity so the selected sound is the only sound.
@@ -115,11 +116,11 @@ object NotificationHelper {
             java.time.LocalTime.of(hour, minute),
             settings.use24HourFormat
         ).replace(" ", "").lowercase()
-        val title = "${if (label.isBlank()) "Alarm" else label} - $timeText"
+        val title = "${if (label.isBlank()) Strings.get(R.string.alarm) else label} - $timeText"
         val builder = NotificationCompat.Builder(context, ALARM_CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
-            .setContentText("Tap to open")
+            .setContentText(Strings.get(R.string.tap_to_open))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setGroup(isolatedNotificationGroup("alarm", alarmId.hashCode()))
@@ -131,10 +132,10 @@ object NotificationHelper {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setFullScreenIntent(ringPendingIntent, true)
             .setContentIntent(ringPendingIntent)
-            .addAction(0, "Dismiss", dismissPendingIntent)
+            .addAction(0, Strings.get(R.string.dismiss_2), dismissPendingIntent)
 
         if (snoozeAllowed) {
-            builder.addAction(0, "Snooze ${snoozeMinutes}m", snoozePendingIntent)
+            builder.addAction(0, Strings.get(R.string.snooze_minutes_action, snoozeMinutes), snoozePendingIntent)
         }
 
         return builder.build()
@@ -188,7 +189,7 @@ object NotificationHelper {
         )
         val notification = NotificationCompat.Builder(context, WAKE_CHECK_CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Check I'm awake")
+            .setContentTitle(Strings.get(R.string.check_im_awake))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -214,7 +215,7 @@ object NotificationHelper {
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         ensureUpcomingChannel(notificationManager)
 
-        val title = "Alarm - $timeText - ${formatUpcomingRemaining(remainingMillis)}"
+        val title = Strings.get(R.string.upcoming_alarm_title, timeText, formatUpcomingRemaining(remainingMillis))
         val content = label.takeIf { it.isNotBlank() }
 
         val openIntent = Intent(context, MainActivity::class.java).apply {
@@ -241,7 +242,7 @@ object NotificationHelper {
         )
 
         val silent = SettingsRepository(context).load().silentNotifications
-        val actionLabel = if (isRepeating) "Skip" else "Cancel alarm"
+        val actionLabel = if (isRepeating) Strings.get(R.string.skip) else Strings.get(R.string.cancel_alarm)
         val controls = notificationControls(
             context,
             title,
@@ -284,10 +285,10 @@ object NotificationHelper {
         val hours = remainingMinutes / 60
         val minutes = remainingMinutes % 60
         return when {
-            remainingMinutes < 1 -> "less than 1 min"
-            hours == 0L -> "$minutes min"
-            minutes == 0L -> "${hours}h"
-            else -> "${hours}h $minutes min"
+            remainingMinutes < 1 -> Strings.get(R.string.less_than_1_min)
+            hours == 0L -> Strings.get(R.string.minutes_short, minutes)
+            minutes == 0L -> Strings.get(R.string.hours_short, hours)
+            else -> Strings.get(R.string.hours_minutes_short, hours, minutes)
         }
     }
 
@@ -334,11 +335,11 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = if (label.isBlank()) "Timer finished" else label
+        val title = if (label.isBlank()) Strings.get(R.string.timer_finished) else label
         return NotificationCompat.Builder(context, TIMER_CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
-            .setContentText("Timer complete")
+            .setContentText(Strings.get(R.string.timer_complete))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setGroup(isolatedNotificationGroup("timer", notificationId))
@@ -349,7 +350,7 @@ object NotificationHelper {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setFullScreenIntent(openPendingIntent, true)
             .setContentIntent(openPendingIntent)
-            .addAction(0, "Dismiss", dismissPendingIntent)
+            .addAction(0, Strings.get(R.string.dismiss_2), dismissPendingIntent)
             .build()
     }
 
@@ -399,13 +400,13 @@ object NotificationHelper {
         val total = TimeUtils.formatDuration(timer.totalSeconds.toLong())
         val settings = SettingsRepository(context).load()
         val timerSubtext = if (isPaused) {
-            "Paused"
+            Strings.get(R.string.paused)
         } else {
             val ringTime = TimeUtils.formatTime(
                 Instant.ofEpochMilli(timer.endTimeMillis).atZone(ZoneId.systemDefault()).toLocalTime(),
                 settings.use24HourFormat
             )
-            "Rings at $ringTime"
+            Strings.get(R.string.rings_at, ringTime)
         }
         val timerActionIntent = Intent(context, TimerActionReceiver::class.java).apply {
             action = if (isPaused) TimerActionReceiver.ACTION_RESUME else TimerActionReceiver.ACTION_PAUSE
@@ -433,9 +434,9 @@ object NotificationHelper {
             remaining,
             timerSubtext,
             listOf(
-                NotificationControl(if (isPaused) "Resume" else "Pause", timerActionPendingIntent,
+                NotificationControl(if (isPaused) Strings.get(R.string.resume) else Strings.get(R.string.pause), timerActionPendingIntent,
                     if (isPaused) R.drawable.ic_notification_play else R.drawable.ic_notification_pause),
-                NotificationControl("Close", closePendingIntent, R.drawable.ic_notification_close)
+                NotificationControl(Strings.get(R.string.close), closePendingIntent, R.drawable.ic_notification_close)
             ),
             chronometerBaseElapsedRealtime = if (isPaused) null else {
                 SystemClock.elapsedRealtime() + (timer.endTimeMillis - System.currentTimeMillis())
@@ -482,9 +483,9 @@ object NotificationHelper {
         // Timer notifications are silent because their ringing service plays audio.
         // Stopwatch marks have no ringing service, so need their own audible channel.
         notificationManager.createNotificationChannel(NotificationChannel(
-            STOPWATCH_ALERT_CHANNEL, "Stopwatch alerts", NotificationManager.IMPORTANCE_HIGH
+            STOPWATCH_ALERT_CHANNEL, Strings.get(R.string.stopwatch_alerts), NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Alerts when a stopwatch reaches a selected time"
+            description = Strings.get(R.string.alerts_when_a_stopwatch_reaches_a_selected)
             enableVibration(true)
             setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM),
                 android.media.AudioAttributes.Builder()
@@ -496,8 +497,8 @@ object NotificationHelper {
         val silent = SettingsRepository(context).load().silentNotifications
         val notification = NotificationCompat.Builder(context, STOPWATCH_ALERT_CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Stopwatch alert")
-            .setContentText("Reached $targetLabel")
+            .setContentTitle(Strings.get(R.string.stopwatch_alert))
+            .setContentText(Strings.get(R.string.reached, targetLabel))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setGroup(isolatedNotificationGroup("stopwatch-mark", STOPWATCH_MARK_NOTIFICATION_ID))
@@ -580,10 +581,10 @@ object NotificationHelper {
             stopwatchText,
             null,
             listOf(
-                NotificationControl(if (isRunning) "Pause" else "Resume", pauseResumePendingIntent,
+                NotificationControl(if (isRunning) Strings.get(R.string.pause) else Strings.get(R.string.resume), pauseResumePendingIntent,
                     if (isRunning) R.drawable.ic_notification_pause else R.drawable.ic_notification_play),
-                NotificationControl("Lap", lapPendingIntent, R.drawable.ic_notification_lap),
-                NotificationControl("Stop", stopPendingIntent, R.drawable.ic_notification_stop)
+                NotificationControl(Strings.get(R.string.lap), lapPendingIntent, R.drawable.ic_notification_lap),
+                NotificationControl(Strings.get(R.string.stop), stopPendingIntent, R.drawable.ic_notification_stop)
             ),
             chronometerBaseElapsedRealtime = if (isRunning) chronometerBaseElapsedRealtime else null
         )
@@ -825,10 +826,10 @@ object NotificationHelper {
     private fun ensureAlarmChannel(notificationManager: NotificationManager) {
         val channel = NotificationChannel(
             ALARM_CHANNEL,
-            "Alarms",
+            Strings.get(R.string.alarms),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Alarm notifications"
+            description = Strings.get(R.string.alarm_notifications)
             enableVibration(true)
             setSound(null, null)
             setBypassDnd(true)
@@ -840,10 +841,10 @@ object NotificationHelper {
     private fun ensureWakeCheckChannel(notificationManager: NotificationManager) {
         val channel = NotificationChannel(
             WAKE_CHECK_CHANNEL,
-            "Wake checks",
+            Strings.get(R.string.wake_checks),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Silent full-screen check-in after an alarm is dismissed"
+            description = Strings.get(R.string.silent_full_screen_check_in_after_an_alarm)
             enableVibration(false)
             setSound(null, null)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
@@ -854,10 +855,10 @@ object NotificationHelper {
     private fun ensureUpcomingChannel(notificationManager: NotificationManager) {
         val channel = NotificationChannel(
             UPCOMING_CHANNEL,
-            "Upcoming alarms",
+            Strings.get(R.string.upcoming_alarms),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Notifications before alarms ring"
+            description = Strings.get(R.string.notifications_before_alarms_ring)
         }
         notificationManager.createNotificationChannel(channel)
     }
@@ -865,10 +866,10 @@ object NotificationHelper {
     private fun ensureTimerChannel(notificationManager: NotificationManager) {
         val channel = NotificationChannel(
             TIMER_CHANNEL,
-            "Timers",
+            Strings.get(R.string.timers),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Timer completion and stopwatch alerts that can bypass Do Not Disturb"
+            description = Strings.get(R.string.timer_completion_and_stopwatch_alerts_that)
             enableVibration(true)
             setSound(null, null)
             setBypassDnd(notificationManager.isNotificationPolicyAccessGranted())
@@ -879,10 +880,10 @@ object NotificationHelper {
     private fun ensureActiveTimerChannel(notificationManager: NotificationManager) {
         val channel = NotificationChannel(
             ACTIVE_TIMER_CHANNEL,
-            "Active timers",
+            Strings.get(R.string.active_timers),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Quiet live countdown and stopwatch notifications"
+            description = Strings.get(R.string.quiet_live_countdown_and_stopwatch_notific)
             enableVibration(false)
             setSound(null, null)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC

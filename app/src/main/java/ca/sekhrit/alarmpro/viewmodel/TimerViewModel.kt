@@ -22,6 +22,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicReference
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 class TimerViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TimerRepository(application)
@@ -378,11 +380,11 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
     private fun formatPresetLabel(totalSeconds: Int): String {
         val minutes = totalSeconds / 60
         return if (minutes >= 60) {
-            "${minutes / 60} hr timer"
+            Strings.get(R.string.timer_label_hours, minutes / 60)
         } else if (minutes > 0) {
-            "$minutes min timer"
+            Strings.get(R.string.timer_label_minutes, minutes)
         } else {
-            "$totalSeconds sec timer"
+            Strings.get(R.string.timer_label_seconds, totalSeconds)
         }
     }
 
@@ -415,7 +417,7 @@ class TimerViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun createGroup(label: String): TimerGroup {
-        val trimmed = label.trim().takeIf { it.isNotBlank() } ?: "Timer Group"
+        val trimmed = label.trim().takeIf { it.isNotBlank() } ?: Strings.get(R.string.timer_group)
         val nextOrder = (_groups.value.maxOfOrNull { it.sortOrder } ?: -1) + 1
         val group = TimerGroup(label = trimmed, sortOrder = nextOrder)
         persistGroups(_groups.value + group)
