@@ -15,7 +15,7 @@ class StringResourcesTest {
 
     @Test
     fun `every english string has a german translation`() {
-        val missing = english.strings.keys - german.strings.keys
+        val missing = english.strings.keys - english.notTranslatable - german.strings.keys
         assertTrue("Missing in values-de: $missing", missing.isEmpty())
         val extra = german.strings.keys - english.strings.keys
         assertTrue("Only in values-de: $extra", extra.isEmpty())
@@ -32,7 +32,7 @@ class StringResourcesTest {
 
     @Test
     fun `placeholders match between english and german`() {
-        english.strings.forEach { (name, text) ->
+        english.strings.filterKeys { it !in english.notTranslatable }.forEach { (name, text) ->
             assertEquals("Placeholders of $name", placeholders(text), placeholders(german.strings.getValue(name)))
         }
         english.plurals.forEach { (name, forms) ->

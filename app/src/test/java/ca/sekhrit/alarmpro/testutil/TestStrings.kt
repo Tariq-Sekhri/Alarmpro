@@ -13,7 +13,9 @@ import javax.xml.parsers.DocumentBuilderFactory
 object TestStrings {
     class Table(
         val strings: Map<String, String>,
-        val plurals: Map<String, Map<String, String>>
+        val plurals: Map<String, Map<String, String>>,
+        /** Strings marked translatable="false", such as the app name. */
+        val notTranslatable: Set<String> = emptySet()
     )
 
     private val resDir: File = listOf("src/main/res", "app/src/main/res").map(::File).first { it.isDirectory }
@@ -23,12 +25,16 @@ object TestStrings {
         val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
         val strings = linkedMapOf<String, String>()
         val plurals = linkedMapOf<String, Map<String, String>>()
+        val notTranslatable = linkedSetOf<String>()
         val children = root.childNodes
         for (i in 0 until children.length) {
             val node = children.item(i) as? Element ?: continue
             val name = node.getAttribute("name")
             when (node.tagName) {
-                "string" -> strings[name] = unescape(node.textContent)
+                "string" -> {
+                    strings[name] = unescape(node.textContent)
+                    if (node.getAttribute("translatable") == "false") notTranslatable += name
+                }
                 "plurals" -> {
                     val items = linkedMapOf<String, String>()
                     val list = node.getElementsByTagName("item")
@@ -40,7 +46,7 @@ object TestStrings {
                 }
             }
         }
-        return Table(strings, plurals)
+        return Table(strings, plurals, notTranslatable)
     }
 
     /** Installs the English ("values") or another language's table, e.g. "values-de". */
