@@ -135,7 +135,7 @@ object WatchRinging {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val builder = NotificationCompat.Builder(app, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(ringing.label.ifBlank { app.getString(R.string.alarm) })
             .setContentText(ringing.time)
             .setCategory(NotificationCompat.CATEGORY_ALARM)

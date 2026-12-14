@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -19,7 +20,14 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val pad = (24 * resources.displayMetrics.density).toInt()
+        val density = resources.displayMetrics.density
+        val pad = (24 * density).toInt()
+        val logoSize = (64 * density).toInt()
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.ic_launcher_foreground)
+            contentDescription = getString(R.string.app_name)
+            layoutParams = LinearLayout.LayoutParams(logoSize, logoSize)
+        }
         status = TextView(this).apply {
             textSize = 15f
             setTextColor(Color.WHITE)
@@ -40,6 +48,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 setBackgroundColor(Color.BLACK)
                 setPadding(pad, pad, pad, pad)
+                addView(logo)
                 addView(status)
                 addView(allow)
             }
