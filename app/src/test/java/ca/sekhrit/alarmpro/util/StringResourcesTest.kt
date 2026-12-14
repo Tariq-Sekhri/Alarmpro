@@ -43,6 +43,20 @@ class StringResourcesTest {
     }
 
     @Test
+    fun `resource names are not reserved words`() {
+        val reserved = setOf(
+            "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue",
+            "default", "do", "double", "else", "enum", "extends", "false", "final", "finally", "float", "for", "fun",
+            "goto", "if", "implements", "import", "in", "instanceof", "int", "interface", "is", "long", "native", "new",
+            "null", "object", "package", "private", "protected", "public", "return", "short", "static", "strictfp",
+            "super", "switch", "synchronized", "this", "throw", "throws", "transient", "true", "try", "typealias",
+            "val", "var", "void", "volatile", "when", "while", "as"
+        )
+        val names = english.strings.keys + english.plurals.keys
+        assertTrue("Reserved resource names: ${names.filter { it in reserved }}", names.none { it in reserved })
+    }
+
+    @Test
     fun `no translation is left empty`() {
         assertTrue(german.strings.filterValues { it.isBlank() }.isEmpty())
     }
