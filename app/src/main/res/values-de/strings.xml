@@ -392,7 +392,7 @@
     <string name="general_settings">Allgemeine Einstellungen</string>
     <string name="display">Anzeige</string>
     <string name="larger_buttons">Größere Schaltflächen</string>
-    <string name="make_buttons_and_switches_50_bigger_for_ea">Schaltflächen und Schalter um 50 % vergrößern, damit sie leichter zu treffen sind</string>
+    <string name="make_buttons_and_switches_50_bigger_for_ea">Schaltflächen und Schalter um 50 Prozent vergrößern, damit sie leichter zu treffen sind</string>
     <string name="remember_last_tab">Letzten Tab merken</string>
     <string name="reopen_the_last_used_alarm_timer_stopwatch">Zuletzt verwendeten Tab (Wecker, Timer, Stoppuhr oder Uhr) wieder öffnen</string>
     <string name="military_time">24-Stunden-Format</string>

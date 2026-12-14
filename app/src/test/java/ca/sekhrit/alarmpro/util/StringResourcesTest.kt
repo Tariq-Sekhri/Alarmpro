@@ -57,6 +57,23 @@ class StringResourcesTest {
     }
 
     @Test
+    fun `percent signs are only valid placeholders`() {
+        // Lint (and String.format) treat "50% b" as a broken format. Write "percent" instead.
+        val valid = Regex("%\\d\\$[sd]|%\\d\\$\\d+d|%d|%s|%%")
+        fun stray(text: String) = '%' in valid.replace(text, "")
+        listOf("en" to english, "de" to german).forEach { (language, table) ->
+            table.strings.forEach { (name, text) ->
+                assertTrue("Stray % in $language/$name: $text", !stray(text))
+            }
+            table.plurals.forEach { (name, forms) ->
+                forms.forEach { (quantity, text) ->
+                    assertTrue("Stray % in $language/$name/$quantity: $text", !stray(text))
+                }
+            }
+        }
+    }
+
+    @Test
     fun `no translation is left empty`() {
         assertTrue(german.strings.filterValues { it.isBlank() }.isEmpty())
     }
