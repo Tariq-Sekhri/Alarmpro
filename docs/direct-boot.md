@@ -12,6 +12,10 @@ not ring if the phone restarted on its own during the night (update, empty batte
   device-protected storage that Android can read right after boot.
 - **The ring chain is direct boot aware** in the manifest: `BootReceiver`, `AlarmReceiver`,
   `AlarmRingingService` and `AlarmRingActivity`.
+- **Alarm intents work before the unlock, too.** `AlarmClockCommandActivity` is direct boot
+  aware, so `SET_ALARM`, `DELETE_ALARM` and `SET_TIMER` save and schedule as usual. The app
+  is not opened in that state (the main screen needs the unlock); only the confirmation toast
+  is shown. Stopwatch commands and "show alarms or timers" do nothing until the unlock.
 - **`BootReceiver` also listens for `LOCKED_BOOT_COMPLETED`.** It reschedules alarms,
   timers and stopwatches before the first unlock. `BOOT_COMPLETED` follows after the
   unlock and schedules everything again, which is harmless.
@@ -49,6 +53,8 @@ not ring if the phone restarted on its own during the night (update, empty batte
 2. Set an alarm for about three minutes from now.
 3. Restart the phone and **do not unlock it**.
 4. At the alarm time the alarm should ring and show the ring screen over the lock screen.
+   To test the intents, run `SET_ALARM` or `DELETE_ALARM` with `adb shell am start` at this
+   point (see docs/intents.md). The toast appears and the alarm list is updated.
 5. Unlock afterwards: the alarm list, groups and settings should be unchanged, and the
    next alarms are still scheduled (`adb shell dumpsys alarm | grep alarmpro`).
 

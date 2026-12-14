@@ -25,7 +25,9 @@ class ManifestDirectBootTest {
             "receiver" to ".receiver.BootReceiver",
             "receiver" to ".receiver.AlarmReceiver",
             "service" to ".service.AlarmRingingService",
-            "activity" to ".AlarmRingActivity"
+            "activity" to ".AlarmRingActivity",
+            // Alarms and timers can be set or deleted by intent before the first unlock.
+            "activity" to ".AlarmClockCommandActivity"
         ).forEach { (tag, name) ->
             assertEquals("$name must be directBootAware", "true", component(tag, name).getAttribute("android:directBootAware"))
         }

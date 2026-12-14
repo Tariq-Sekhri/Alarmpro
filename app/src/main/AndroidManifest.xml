@@ -89,6 +89,7 @@
 
         <activity
             android:name=".AlarmClockCommandActivity"
+            android:directBootAware="true"
             android:permission="com.android.alarm.permission.SET_ALARM"
             android:taskAffinity=""
             android:exported="true"

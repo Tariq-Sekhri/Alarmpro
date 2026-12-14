@@ -22,6 +22,7 @@ import ca.sekhrit.alarmpro.util.AlarmReplacement
 import ca.sekhrit.alarmpro.util.AlarmSearch
 import ca.sekhrit.alarmpro.util.AlarmSearchMode
 import ca.sekhrit.alarmpro.util.AlarmSearchQuery
+import ca.sekhrit.alarmpro.util.Storage
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Calendar
@@ -239,12 +240,17 @@ class AlarmClockCommandActivity : Activity() {
     }
 
     private fun openMain(tab: String, confirmation: String? = null, command: String? = null) {
-        startActivity(Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(MainActivity.EXTRA_TARGET_TAB, tab)
-            command?.let { putExtra(MainActivity.EXTRA_STOPWATCH_COMMAND, it) }
-        })
+        // Before the first unlock after a restart the main screen cannot start (it is not direct
+        // boot aware). A new alarm or timer is already saved and scheduled by then, so only the
+        // confirmation is shown. Stopwatch commands and "show" requests wait for the unlock.
+        if (Storage.isUnlocked(this)) {
+            startActivity(Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(MainActivity.EXTRA_TARGET_TAB, tab)
+                command?.let { putExtra(MainActivity.EXTRA_STOPWATCH_COMMAND, it) }
+            })
+        }
         confirmation?.let { Toast.makeText(this, it, Toast.LENGTH_SHORT).show() }
         finish()
     }
