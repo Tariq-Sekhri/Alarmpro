@@ -1,9 +1,10 @@
 package ca.sekhrit.alarmpro.data
 
 import android.content.Context
+import ca.sekhrit.alarmpro.util.Storage
 
 class SettingsRepository(context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = Storage.prefs(context, PREFS_NAME)
 
     fun load(): AppSettings {
         return AppSettings(

@@ -9,6 +9,7 @@ import ca.sekhrit.alarmpro.util.TimeUtils
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+import ca.sekhrit.alarmpro.util.Storage
 
 data class StopwatchMark(
     val id: String = UUID.randomUUID().toString(),
@@ -43,7 +44,7 @@ data class StopwatchRuntimeState(
 }
 
 class StopwatchStateRepository(context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = Storage.prefs(context, PREFS_NAME)
     private val scheduler = StopwatchAlertScheduler(context.applicationContext)
 
     fun sessionIds(): List<String> = prefs.all.keys.filter { it.endsWith(".$KEY_RUNNING") }

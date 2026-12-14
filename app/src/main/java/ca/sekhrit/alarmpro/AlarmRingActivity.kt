@@ -71,6 +71,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
 import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.util.Storage
 
 class AlarmRingActivity : ComponentActivity() {
     private var mediaPlayer: MediaPlayer? = null
@@ -179,7 +180,7 @@ class AlarmRingActivity : ComponentActivity() {
             .format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()))
             .uppercase(Locale.getDefault())
 
-        val controls = getSharedPreferences("alarmpro_prefs", Context.MODE_PRIVATE)
+        val controls = Storage.prefs(this, "alarmpro_prefs")
         if (ringType == TYPE_ALARM || ringType == TYPE_PREVIEW) {
             volumeAction = controls.getString("ring_volume_action", "none") ?: "none"
             shakeAction = controls.getString("ring_shake_action", "none") ?: "none"

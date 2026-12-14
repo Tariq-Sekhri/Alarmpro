@@ -16,9 +16,7 @@ import org.json.JSONObject
 object BackupRestore {
     private const val FORMAT = "alarmpro_backup"
     private const val VERSION = 1
-    private const val MAIN_PREFS = "alarmpro_prefs"
-    private const val STOPWATCH_PREFS = "stopwatch_runtime"
-    private val preferenceFiles = listOf(MAIN_PREFS, STOPWATCH_PREFS)
+    private val preferenceFiles = Storage.allPrefs
 
     suspend fun exportData(context: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
         try {
@@ -27,7 +25,7 @@ object BackupRestore {
                 .put("version", VERSION)
                 .put("preferences", JSONObject().apply {
                     preferenceFiles.forEach { name ->
-                        put(name, encodePreferences(context.getSharedPreferences(name, Context.MODE_PRIVATE)))
+                        put(name, encodePreferences(Storage.prefs(context, name)))
                     }
                 })
 
@@ -63,13 +61,14 @@ object BackupRestore {
             stopwatches.sessionIds().forEach { stopwatchScheduler.cancel(it) }
 
             preferenceFiles.forEach { name ->
-                val preferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+                val preferences = Storage.prefs(context, name)
                 val editor = preferences.edit().clear()
                 restoredPreferences[name].orEmpty().forEach { (key, value) ->
                     putPreference(editor, key, value)
                 }
                 check(editor.commit()) { "Could not restore $name" }
             }
+            Storage.refreshBackupCopy(context)
 
             // Recreate scheduled work from the imported alarm and timer data.
             alarmRepo.loadAlarms().filter { it.isEnabled && !it.isArchived }.forEach { alarmScheduler.schedule(it) }
@@ -125,7 +124,7 @@ object BackupRestore {
                 // Older exports omitted Boolean preferences, although they did include notes_text.
                 legacyValues["notes_enabled"] = true
             }
-            return mapOf(MAIN_PREFS to legacyValues, STOPWATCH_PREFS to emptyMap())
+            return mapOf(Storage.MAIN_PREFS to legacyValues, Storage.STOPWATCH_PREFS to emptyMap())
         }
 
         require(backup.getInt("version") <= VERSION) { "Backup version is newer than this app" }

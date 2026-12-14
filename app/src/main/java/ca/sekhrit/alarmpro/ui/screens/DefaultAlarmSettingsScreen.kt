@@ -66,6 +66,7 @@ import ca.sekhrit.alarmpro.util.TimeUtils
 import ca.sekhrit.alarmpro.viewmodel.AlarmViewModel
 import ca.sekhrit.alarmpro.util.Strings
 import ca.sekhrit.alarmpro.R
+import ca.sekhrit.alarmpro.util.Storage
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -77,7 +78,7 @@ fun DefaultAlarmSettingsScreen(
     val settings by viewModel.settings.collectAsState()
     val alarms by viewModel.alarms.collectAsState()
     val context = LocalContext.current
-    val controlPrefs = remember { context.getSharedPreferences("alarmpro_prefs", Context.MODE_PRIVATE) }
+    val controlPrefs = remember { Storage.prefs(context, "alarmpro_prefs") }
     var showControls by remember { mutableStateOf(false) }
     var volumeAction by remember { mutableStateOf(controlPrefs.getString("ring_volume_action", "none") ?: "none") }
     var shakeAction by remember { mutableStateOf(controlPrefs.getString("ring_shake_action", "none") ?: "none") }

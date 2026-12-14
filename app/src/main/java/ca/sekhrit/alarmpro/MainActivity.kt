@@ -91,6 +91,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import ca.sekhrit.alarmpro.ui.screens.NotesScreen
 import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.util.Storage
 
 class MainActivity : ComponentActivity() {
     private val alarmViewModel: AlarmViewModel by viewModels()
@@ -162,6 +163,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intentFlow.tryEmit(intent)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Keep the copy that Auto Backup reads up to date.
+        Storage.refreshBackupCopy(this)
     }
 
     override fun onResume() {

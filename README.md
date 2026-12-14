@@ -30,6 +30,7 @@ Alarmpro is an open-source Android alarm clock app built with Kotlin and Jetpack
 
 ### Voice assistants and automation
 
+- Alarms are rescheduled and ring after an unattended restart, even before the first unlock ([docs/direct-boot.md](docs/direct-boot.md))
 - Optional Wear OS companion: vibrate a paired watch while an alarm rings and dismiss or snooze it there ([docs/wear-os.md](docs/wear-os.md))
 - English and German, following the system language ([docs/localization.md](docs/localization.md))
 - Create and delete alarms through the standard Android intents (`SET_ALARM`, `DELETE_ALARM`) without opening the app

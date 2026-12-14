@@ -5,9 +5,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalTime
+import ca.sekhrit.alarmpro.util.Storage
 
 class AlarmRepository(context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = Storage.prefs(context, PREFS_NAME)
 
     fun loadAlarms(): List<Alarm> {
         val raw = prefs.getString(KEY_ALARMS, null) ?: return emptyList()

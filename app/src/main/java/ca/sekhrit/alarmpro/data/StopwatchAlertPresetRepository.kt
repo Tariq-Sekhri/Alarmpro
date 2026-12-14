@@ -5,9 +5,10 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import ca.sekhrit.alarmpro.util.Storage
 
 class StopwatchAlertPresetRepository(context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = Storage.prefs(context, PREFS_NAME)
     private val _presets = MutableStateFlow(loadPresets())
     val presets: StateFlow<List<Int>> = _presets.asStateFlow()
 
