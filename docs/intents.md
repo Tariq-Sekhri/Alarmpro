@@ -10,6 +10,23 @@ schedules through `AlarmScheduler`, so it works while the app is in the
 background or not running at all. If the app is open in the background, its
 alarm list refreshes the next time it comes to the foreground.
 
+## Who may send these intents
+
+`AlarmClockCommandActivity` is protected by the platform permission
+`com.android.alarm.permission.SET_ALARM`, like the system clock. Without it any
+installed app could create or delete alarms, and `DELETE_ALARM` with
+`android.all` removes every alarm. Voice assistants and automation apps that
+send these intents declare the permission in their manifest (it is granted
+automatically at install time):
+
+```xml
+<uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+```
+
+An app without it gets a `SecurityException` ("Permission Denial") when it tries
+to start the activity. Calls from `adb shell` are normally allowed; if one is
+denied, that is the cause.
+
 ## Supported actions
 
 | Action | Purpose |
