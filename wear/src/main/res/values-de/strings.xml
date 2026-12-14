@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm">Wecker</string>
+    <string name="dismiss">Beenden</string>
+    <string name="snooze">Schlummern</string>
+    <string name="channel_name">Klingelnder Wecker</string>
+    <string name="channel_description">Zeigt den Wecker an, der gerade auf dem Handy klingelt</string>
+    <string name="ready">Wecker, die auf dem Handy klingeln, lassen diese Uhr vibrieren.</string>
+    <string name="notifications_needed">Erlaube Benachrichtigungen, um hier beenden oder schlummern zu können.</string>
+    <string name="notifications_allowed">Benachrichtigungen sind erlaubt.</string>
+    <string name="allow_notifications">Erlauben</string>
+</resources>

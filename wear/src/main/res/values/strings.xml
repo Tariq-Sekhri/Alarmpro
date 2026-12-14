@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Alarm pro</string>
+    <string name="alarm">Alarm</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="snooze">Snooze</string>
+    <string name="channel_name">Ringing alarm</string>
+    <string name="channel_description">Shows the alarm that is ringing on your phone</string>
+    <string name="ready">Alarms ringing on your phone vibrate this watch.</string>
+    <string name="notifications_needed">Allow notifications so you can dismiss or snooze here.</string>
+    <string name="notifications_allowed">Notifications are allowed.</string>
+    <string name="allow_notifications">Allow</string>
+</resources>

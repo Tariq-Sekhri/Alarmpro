@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Alarm pro"
 include(":app")
+include(":wear")
