@@ -11,6 +11,7 @@ class SettingsRepository(context: Context) {
             defaultSnoozeMinutes = prefs.getInt(KEY_DEFAULT_SNOOZE_MINUTES, prefs.getInt(KEY_LEGACY_SNOOZE, 10)),
             snoozeReductionMinutes = prefs.getInt(KEY_SNOOZE_REDUCTION_MINUTES, 0).coerceAtLeast(0),
             defaultVibrate = prefs.getBoolean(KEY_DEFAULT_VIBRATE, prefs.getBoolean(KEY_LEGACY_VIBRATION, true)),
+            watchVibrateEnabled = prefs.getBoolean(KEY_WATCH_VIBRATE, false),
             defaultReadLabelAloud = prefs.getBoolean(KEY_DEFAULT_READ_ALOUD, false),
             defaultAlarmSoundUri = prefs.getString(KEY_DEFAULT_ALARM_SOUND, null)?.ifBlank { null },
             timerSoundUri = prefs.getString(KEY_TIMER_SOUND, null)?.ifBlank { null },
@@ -86,6 +87,7 @@ class SettingsRepository(context: Context) {
             .putInt(KEY_DEFAULT_SNOOZE_MINUTES, settings.defaultSnoozeMinutes)
             .putInt(KEY_SNOOZE_REDUCTION_MINUTES, settings.snoozeReductionMinutes)
             .putBoolean(KEY_DEFAULT_VIBRATE, settings.defaultVibrate)
+            .putBoolean(KEY_WATCH_VIBRATE, settings.watchVibrateEnabled)
             .putBoolean(KEY_DEFAULT_READ_ALOUD, settings.defaultReadLabelAloud)
             .putString(KEY_DEFAULT_ALARM_SOUND, settings.defaultAlarmSoundUri.orEmpty())
             .putString(KEY_TIMER_SOUND, settings.timerSoundUri.orEmpty())
@@ -132,6 +134,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_DEFAULT_SNOOZE_MINUTES = "default_snooze_minutes"
         private const val KEY_SNOOZE_REDUCTION_MINUTES = "snooze_reduction_minutes"
         private const val KEY_DEFAULT_VIBRATE = "default_vibrate"
+        private const val KEY_WATCH_VIBRATE = "watch_vibrate"
         private const val KEY_DEFAULT_READ_ALOUD = "default_read_aloud"
         private const val KEY_DEFAULT_ALARM_SOUND = "default_alarm_sound"
         private const val KEY_TIMER_SOUND = "timer_sound"

@@ -486,6 +486,8 @@
     <string name="system_default">System default</string>
     <string name="custom_sound">Custom sound</string>
     <string name="alarm_updated_for">Alarm updated for %1$02d:%2$02d</string>
+    <string name="vibrate_watch">Vibrate watch</string>
+    <string name="vibrate_watch_summary">Sends ringing alarms to a paired Wear OS watch (needs the Alarmpro watch app)</string>
     <plurals name="unit_weeks">
         <item quantity="one">%d week</item>
         <item quantity="other">%d weeks</item>

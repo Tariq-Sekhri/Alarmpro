@@ -36,6 +36,8 @@ data class AppSettings(
     /** Minutes each further snooze is shortened by; 0 disables the reduction. */
     val snoozeReductionMinutes: Int = 0,
     val defaultVibrate: Boolean = true,
+    /** Also vibrate a paired Wear OS watch (needs the Alarmpro watch app) while an alarm rings. */
+    val watchVibrateEnabled: Boolean = false,
     val defaultReadLabelAloud: Boolean = false,
     val defaultAlarmSoundUri: String? = null,
     val timerSoundUri: String? = null,

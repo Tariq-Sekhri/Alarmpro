@@ -294,6 +294,15 @@ fun DefaultAlarmSettingsScreen(
             )
 
             SettingsSwitchRow(
+                title = Strings.get(R.string.vibrate_watch),
+                subtitle = Strings.get(R.string.vibrate_watch_summary),
+                checked = settings.watchVibrateEnabled,
+                onCheckedChange = {
+                    viewModel.updateSettings(settings.copy(watchVibrateEnabled = it))
+                }
+            )
+
+            SettingsSwitchRow(
                 title = Strings.get(R.string.speak_time_and_label),
                 subtitle = Strings.get(R.string.default_for_new_alarms),
                 checked = settings.defaultReadLabelAloud,

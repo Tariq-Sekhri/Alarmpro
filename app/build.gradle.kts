@@ -113,6 +113,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.material)
     implementation(libs.reorderable)
+    implementation(libs.play.services.wearable)
     
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

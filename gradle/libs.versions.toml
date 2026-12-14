@@ -1,4 +1,5 @@
 [versions]
+playServicesWearable = "18.2.0"
 agp = "8.13.2"
 kotlin = "2.0.21"
 coreKtx = "1.17.0"
@@ -16,6 +17,7 @@ reorderable = "2.4.2"
 gradlePlayPublisher = "3.13.0"
 
 [libraries]
+play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "playServicesWearable" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

@@ -24,6 +24,9 @@ import ca.sekhrit.alarmpro.receiver.AlarmScheduler
 import ca.sekhrit.alarmpro.receiver.NotificationHelper
 import ca.sekhrit.alarmpro.receiver.TimerScheduler
 import ca.sekhrit.alarmpro.util.AlarmSoundUtils
+import ca.sekhrit.alarmpro.util.TimeUtils
+import ca.sekhrit.alarmpro.wear.WearBridge
+import ca.sekhrit.alarmpro.wear.WearProtocol
 import java.util.Locale
 
 /**
@@ -35,6 +38,7 @@ class AlarmRingingService : Service() {
     private var vibrator: Vibrator? = null
     private var textToSpeech: TextToSpeech? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var watchAlarmId: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -45,6 +49,8 @@ class AlarmRingingService : Service() {
         }
 
         stopEffects()
+        ringingAlarmId = null
+        stopWatch()
         when (intent.action) {
             ACTION_START_ALARM -> startAlarm(intent)
             ACTION_START_TIMER -> startTimer(intent)
@@ -70,6 +76,7 @@ class AlarmRingingService : Service() {
         val snoozeMinutes =
             intent.getIntExtra(AlarmRingActivity.EXTRA_SNOOZE_MINUTES, 10)
         val isSnooze = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_SNOOZE, false)
+        ringingAlarmId = alarmId
 
         val notification = NotificationHelper.buildAlarmNotification(
             context = this,
@@ -89,8 +96,20 @@ class AlarmRingingService : Service() {
                 ?: AlarmSoundUtils.systemDefaultUri()
         )
         if (vibrate) startVibration()
+        val settings = SettingsRepository(this).load()
+        if (vibrate && settings.watchVibrateEnabled) {
+            WearBridge.ringing(
+                this,
+                WearProtocol.Ringing(
+                    alarmId = alarmId,
+                    snoozeAllowed = snoozeAllowed,
+                    time = TimeUtils.formatTime(java.time.LocalTime.of(hour, minute), settings.use24HourFormat),
+                    label = label
+                )
+            )
+            watchAlarmId = alarmId
+        }
         if (readLabelAloud) {
-            val settings = SettingsRepository(this).load()
             val primarySpeech = alarmSpeechText(
                 label = label,
                 templateWithLabel = settings.alarmSpeechWithLabel,
@@ -224,6 +243,12 @@ class AlarmRingingService : Service() {
         }
     }
 
+    /** Tells the watch to stop vibrating for the alarm that was last sent to it. */
+    private fun stopWatch() {
+        watchAlarmId?.let { WearBridge.stopped(this, it) }
+        watchAlarmId = null
+    }
+
     private fun stopEffects() {
         mediaPlayer?.runCatching { stop() }
         mediaPlayer?.release()
@@ -239,10 +264,17 @@ class AlarmRingingService : Service() {
 
     override fun onDestroy() {
         stopEffects()
+        ringingAlarmId = null
+        stopWatch()
         super.onDestroy()
     }
 
     companion object {
+        /** The alarm that is ringing right now, or null. The watch may only act on this one. */
+        @Volatile
+        var ringingAlarmId: String? = null
+            private set
+
         private const val ACTION_START_ALARM = "ca.sekhrit.alarmpro.START_RINGING_ALARM"
         private const val ACTION_START_TIMER = "ca.sekhrit.alarmpro.START_RINGING_TIMER"
         private const val MAX_RING_DURATION_MILLIS = 30 * 60 * 1000L
