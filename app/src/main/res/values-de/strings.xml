@@ -484,6 +484,7 @@
     <string name="every_begins_a_special_token_everything_el">Jedes $ beginnt einen besonderen Platzhalter. Alles andere wird genau so gesprochen, wie du es eingibst.</string>
     <string name="system_default">Systemstandard</string>
     <string name="custom_sound">Eigener Ton</string>
+    <string name="alarm_updated_for">Wecker aktualisiert für %1$02d:%2$02d</string>
     <plurals name="unit_weeks">
         <item quantity="one">%d Woche</item>
         <item quantity="other">%d Wochen</item>

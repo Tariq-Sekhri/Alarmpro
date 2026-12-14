@@ -18,6 +18,7 @@ import ca.sekhrit.alarmpro.receiver.AlarmScheduler
 import ca.sekhrit.alarmpro.receiver.NotificationHelper
 import ca.sekhrit.alarmpro.receiver.TimerScheduler
 import ca.sekhrit.alarmpro.domain.AlarmActions
+import ca.sekhrit.alarmpro.util.AlarmReplacement
 import ca.sekhrit.alarmpro.util.AlarmSearch
 import ca.sekhrit.alarmpro.util.AlarmSearchMode
 import ca.sekhrit.alarmpro.util.AlarmSearchQuery
@@ -92,24 +93,50 @@ class AlarmClockCommandActivity : Activity() {
         }
 
         val settings = SettingsRepository(this).load()
-        val alarm = Alarm(
-            time = LocalTime.of(hour, minute),
-            label = command.getStringExtra(AlarmClock.EXTRA_MESSAGE).orEmpty().trim(),
-            repeat = repeatSchedule,
-            vibrate = command.getBooleanExtra(AlarmClock.EXTRA_VIBRATE, settings.defaultVibrate),
-            readLabelAloud = settings.defaultReadLabelAloud,
-            snoozeEnabled = settings.defaultSnoozeEnabled,
-            snoozeMinutes = settings.defaultSnoozeMinutes,
-            deleteAfterDismiss = settings.defaultDeleteOneTimeAlarmsAfterDismiss,
-            wakeCheckEnabled = settings.defaultWakeCheckEnabled,
-            wakeCheckDelayMinutes = settings.defaultWakeCheckDelayMinutes,
-            wakeCheckResponseMinutes = settings.defaultWakeCheckResponseMinutes,
-            soundUri = settings.defaultAlarmSoundUri
-        )
+        val time = LocalTime.of(hour, minute)
+        val label = command.getStringExtra(AlarmClock.EXTRA_MESSAGE).orEmpty().trim()
+        val vibrate = if (command.hasExtra(AlarmClock.EXTRA_VIBRATE)) {
+            command.getBooleanExtra(AlarmClock.EXTRA_VIBRATE, settings.defaultVibrate)
+        } else {
+            null
+        }
+
         val repository = AlarmRepository(this)
-        repository.saveAlarms(repository.loadAlarms() + alarm)
-        AlarmScheduler(this).schedule(alarm)
-        val confirmation = Strings.get(R.string.alarm_set_for, hour, minute)
+        val scheduler = AlarmScheduler(this)
+        val alarms = repository.loadAlarms()
+        // An alarm with the same name is overwritten instead of duplicated.
+        val existing = AlarmReplacement.findExisting(alarms, label)
+        val alarm = if (existing != null) {
+            AlarmReplacement.overwrite(existing, time, repeatSchedule, vibrate)
+        } else {
+            Alarm(
+                time = time,
+                label = label,
+                repeat = repeatSchedule,
+                vibrate = vibrate ?: settings.defaultVibrate,
+                readLabelAloud = settings.defaultReadLabelAloud,
+                snoozeEnabled = settings.defaultSnoozeEnabled,
+                snoozeMinutes = settings.defaultSnoozeMinutes,
+                deleteAfterDismiss = settings.defaultDeleteOneTimeAlarmsAfterDismiss,
+                wakeCheckEnabled = settings.defaultWakeCheckEnabled,
+                wakeCheckDelayMinutes = settings.defaultWakeCheckDelayMinutes,
+                wakeCheckResponseMinutes = settings.defaultWakeCheckResponseMinutes,
+                soundUri = settings.defaultAlarmSoundUri
+            )
+        }
+        if (existing != null) {
+            // Drop the old schedule, snooze and upcoming notification before the new time is set.
+            scheduler.cancel(existing)
+            repository.saveAlarms(alarms.map { if (it.id == existing.id) alarm else it })
+        } else {
+            repository.saveAlarms(alarms + alarm)
+        }
+        scheduler.schedule(alarm)
+        val confirmation = if (existing != null) {
+            Strings.get(R.string.alarm_updated_for, hour, minute)
+        } else {
+            Strings.get(R.string.alarm_set_for, hour, minute)
+        }
         if (command.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false)) {
             finishWithToast(confirmation)
         } else {

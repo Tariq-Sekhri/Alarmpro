@@ -485,6 +485,7 @@
     <string name="every_begins_a_special_token_everything_el">Every $ begins a special token. Everything else is spoken exactly as you type it.</string>
     <string name="system_default">System default</string>
     <string name="custom_sound">Custom sound</string>
+    <string name="alarm_updated_for">Alarm updated for %1$02d:%2$02d</string>
     <plurals name="unit_weeks">
         <item quantity="one">%d week</item>
         <item quantity="other">%d weeks</item>

@@ -31,6 +31,16 @@ alarm list refreshes the next time it comes to the foreground.
 | `android.intent.extra.alarm.VIBRATE` | boolean | Overrides the default vibration setting. |
 | `android.intent.extra.alarm.SKIP_UI` | boolean | If `true`, show only a toast and do not open the app. |
 
+**Same name overwrites.** If a named alarm (`MESSAGE`) already exists, it is
+overwritten instead of adding a duplicate. The name is compared ignoring case and
+surrounding spaces and must match completely ("Gym" does not match "Gym class").
+Archived alarms are ignored, and an alarm without a name is always added as a new
+one. If several alarms share the name, the first one in the list is overwritten.
+The existing alarm gets the new time and repeat rule, is switched on again, and a
+pending skip or snooze is cleared. Everything the intent does not carry (sound,
+snooze settings, group) keeps the user's values; `VIBRATE` is applied only if it
+is sent. The toast then says `Alarm updated for HH:MM`.
+
 Without `DAYS` the alarm is a one-time alarm. It rings today if the time is
 still ahead, otherwise tomorrow. All other settings (snooze, sound, wake check,
 delete after dismiss) come from the app's default alarm settings. If hour or
