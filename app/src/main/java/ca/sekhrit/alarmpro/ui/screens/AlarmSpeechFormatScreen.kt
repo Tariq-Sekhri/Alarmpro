@@ -31,12 +31,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import ca.sekhrit.alarmpro.data.DEFAULT_ALARM_SPEECH_WITH_LABEL
-import ca.sekhrit.alarmpro.data.DEFAULT_ALARM_SPEECH_WITHOUT_LABEL
-import ca.sekhrit.alarmpro.data.DEFAULT_ALARM_ELAPSED_SPEECH_TEMPLATE
+import ca.sekhrit.alarmpro.data.defaultAlarmElapsedSpeechTemplate
+import ca.sekhrit.alarmpro.data.defaultAlarmSpeechWithLabel
+import ca.sekhrit.alarmpro.data.defaultAlarmSpeechWithoutLabel
 import ca.sekhrit.alarmpro.data.AlarmElapsedSpeechTiming
 import ca.sekhrit.alarmpro.ui.theme.WarmAmber
 import ca.sekhrit.alarmpro.viewmodel.AlarmViewModel
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,10 +56,10 @@ fun AlarmSpeechFormatScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle("Alarm Speech Format") },
+                title = { ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(Strings.get(R.string.alarm_speech_format_2)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -68,21 +70,21 @@ fun AlarmSpeechFormatScreen(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                TextButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(Strings.get(R.string.cancel)) }
                 Button(
                     onClick = {
                         viewModel.updateSettings(
                             settings.copy(
-                                alarmSpeechWithLabel = withLabel.trim().ifBlank { DEFAULT_ALARM_SPEECH_WITH_LABEL },
+                                alarmSpeechWithLabel = withLabel.trim().ifBlank { defaultAlarmSpeechWithLabel() },
                                 alarmSpeechWithoutLabel = withoutLabel.trim(),
                                 alarmElapsedSpeechTiming = elapsedTiming,
-                                alarmElapsedSpeechTemplate = elapsedTemplate.trim().ifBlank { DEFAULT_ALARM_ELAPSED_SPEECH_TEMPLATE }
+                                alarmElapsedSpeechTemplate = elapsedTemplate.trim().ifBlank { defaultAlarmElapsedSpeechTemplate() }
                             )
                         )
                         onBack()
                     },
                     modifier = Modifier.weight(1f)
-                ) { Text("Save") }
+                ) { Text(Strings.get(R.string.save)) }
             }
         }
     ) { innerPadding ->
@@ -92,38 +94,38 @@ fun AlarmSpeechFormatScreen(
         ) {
             TextButton(
                 onClick = {
-                    withLabel = DEFAULT_ALARM_SPEECH_WITH_LABEL
-                    withoutLabel = DEFAULT_ALARM_SPEECH_WITHOUT_LABEL
+                    withLabel = defaultAlarmSpeechWithLabel()
+                    withoutLabel = defaultAlarmSpeechWithoutLabel()
                     elapsedTiming = AlarmElapsedSpeechTiming.AFTER_EACH_SNOOZE
-                    elapsedTemplate = DEFAULT_ALARM_ELAPSED_SPEECH_TEMPLATE
+                    elapsedTemplate = defaultAlarmElapsedSpeechTemplate()
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Restore defaults") }
+            ) { Text(Strings.get(R.string.restore_defaults)) }
             Text(
-                text = "1) Primary Speech Text",
+                text = Strings.get(R.string.s_1_primary_speech_text),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 16.dp, bottom = 12.dp)
             )
             Text(
-                text = "Use \$ placeholders where you want them spoken.",
+                text = Strings.get(R.string.use_placeholders_where_you_want_them_spoke),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
             AlarmToken("\$t", "time")
-            AlarmToken("\$l", "alarm label")
-            AlarmToken("\$d", "day of week (example: Saturday)")
-            AlarmToken("\$m", "month & day (example: August 15)")
-            AlarmToken("\$w", "weather (example: 20°)")
-            Text("a) When label present", modifier = Modifier.padding(top = 20.dp))
+            AlarmToken("\$l", Strings.get(R.string.alarm_label))
+            AlarmToken("\$d", Strings.get(R.string.day_of_week_example_saturday))
+            AlarmToken("\$m", Strings.get(R.string.month_and_day_example_august_15))
+            AlarmToken("\$w", Strings.get(R.string.weather_example_20))
+            Text(Strings.get(R.string.a_when_label_present), modifier = Modifier.padding(top = 20.dp))
             OutlinedTextField(
                 value = withLabel,
                 onValueChange = { withLabel = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Speech text") }
+                label = { Text(Strings.get(R.string.speech_text)) }
             )
-            Text("b) When no label", modifier = Modifier.padding(top = 16.dp))
+            Text(Strings.get(R.string.b_when_no_label), modifier = Modifier.padding(top = 16.dp))
             Text(
-                "Leave blank to use the text above.",
+                Strings.get(R.string.leave_blank_to_use_the_text_above),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -131,15 +133,15 @@ fun AlarmSpeechFormatScreen(
                 value = withoutLabel,
                 onValueChange = { withoutLabel = it },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                label = { Text("Speech text") }
+                label = { Text(Strings.get(R.string.speech_text)) }
             )
             Text(
-                text = "2) Elapsed Time",
+                text = Strings.get(R.string.s_2_elapsed_time),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
             )
             Text(
-                text = "Spoken after the primary text, never during the first minute.",
+                text = Strings.get(R.string.spoken_after_the_primary_text_never_during),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -152,13 +154,13 @@ fun AlarmSpeechFormatScreen(
                     Text(timing.label, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
                 }
             }
-            AlarmToken("\$e", "elapsed time (example: 10 minutes)")
+            AlarmToken("\$e", Strings.get(R.string.elapsed_time_example_10_minutes))
             OutlinedTextField(
                 value = elapsedTemplate,
                 onValueChange = { elapsedTemplate = it },
                 enabled = elapsedTiming != AlarmElapsedSpeechTiming.NEVER,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp),
-                label = { Text("Elapsed speech text") }
+                label = { Text(Strings.get(R.string.elapsed_speech_text)) }
             )
         }
     }

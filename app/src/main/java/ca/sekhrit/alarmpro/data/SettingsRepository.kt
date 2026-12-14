@@ -16,22 +16,33 @@ class SettingsRepository(context: Context) {
             timerSoundUri = prefs.getString(KEY_TIMER_SOUND, null)?.ifBlank { null },
             use24HourFormat = prefs.getBoolean(KEY_24H, false),
             timerSpeechFormat = TimerSpeechFormat.fromStored(prefs.getString(KEY_TIMER_SPEECH, null)),
-            timerSpeechTemplate = prefs.getString(KEY_TIMER_SPEECH_TEMPLATE, DEFAULT_TIMER_SPEECH_TEMPLATE)
-                ?.takeIf { it.isNotBlank() } ?: DEFAULT_TIMER_SPEECH_TEMPLATE,
-            alarmSpeechWithLabel = prefs.getString(KEY_ALARM_SPEECH_WITH_LABEL, DEFAULT_ALARM_SPEECH_WITH_LABEL)
-                ?.takeIf { it.isNotBlank() } ?: DEFAULT_ALARM_SPEECH_WITH_LABEL,
-            alarmSpeechWithoutLabel = prefs.getString(KEY_ALARM_SPEECH_WITHOUT_LABEL, DEFAULT_ALARM_SPEECH_WITHOUT_LABEL)
-                ?: DEFAULT_ALARM_SPEECH_WITHOUT_LABEL,
+            timerSpeechTemplate = resolveSpeechTemplate(
+                prefs.getString(KEY_TIMER_SPEECH_TEMPLATE, null),
+                DEFAULT_TIMER_SPEECH_TEMPLATE,
+                defaultTimerSpeechTemplate()
+            ),
+            alarmSpeechWithLabel = resolveSpeechTemplate(
+                prefs.getString(KEY_ALARM_SPEECH_WITH_LABEL, null),
+                DEFAULT_ALARM_SPEECH_WITH_LABEL,
+                defaultAlarmSpeechWithLabel()
+            ),
+            alarmSpeechWithoutLabel = resolveSpeechTemplate(
+                prefs.getString(KEY_ALARM_SPEECH_WITHOUT_LABEL, null),
+                DEFAULT_ALARM_SPEECH_WITHOUT_LABEL,
+                defaultAlarmSpeechWithoutLabel(),
+                allowBlank = true
+            ),
             alarmElapsedSpeechTiming = try {
                 AlarmElapsedSpeechTiming.valueOf(
                     prefs.getString(KEY_ALARM_ELAPSED_SPEECH_TIMING, AlarmElapsedSpeechTiming.AFTER_EACH_SNOOZE.name)
                         ?: AlarmElapsedSpeechTiming.AFTER_EACH_SNOOZE.name
                 )
             } catch (_: Exception) { AlarmElapsedSpeechTiming.AFTER_EACH_SNOOZE },
-            alarmElapsedSpeechTemplate = prefs.getString(
-                KEY_ALARM_ELAPSED_SPEECH_TEMPLATE,
-                DEFAULT_ALARM_ELAPSED_SPEECH_TEMPLATE
-            )?.takeIf { it.isNotBlank() } ?: DEFAULT_ALARM_ELAPSED_SPEECH_TEMPLATE,
+            alarmElapsedSpeechTemplate = resolveSpeechTemplate(
+                prefs.getString(KEY_ALARM_ELAPSED_SPEECH_TEMPLATE, null),
+                DEFAULT_ALARM_ELAPSED_SPEECH_TEMPLATE,
+                defaultAlarmElapsedSpeechTemplate()
+            ),
             speechRate = SpeechRate.fromName(prefs.getString(KEY_SPEECH_RATE, null)),
             upcomingAlarmLeadMinutes = prefs.getInt(KEY_UPCOMING_ALARM_LEAD, 60),
             timePickerStyle = try {

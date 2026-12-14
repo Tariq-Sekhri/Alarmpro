@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import ca.sekhrit.alarmpro.data.Alarm
 import ca.sekhrit.alarmpro.data.AppSettings
+import ca.sekhrit.alarmpro.R
 
 object AlarmSoundUtils {
     fun systemDefaultUri(): Uri =
@@ -32,7 +33,7 @@ object AlarmSoundUtils {
     }
 
     fun getTitle(context: Context, uri: Uri?): String {
-        if (uri == null) return "System default"
+        if (uri == null) return Strings.get(R.string.system_default)
         val documentName = documentDisplayName(context, uri)
         if (!documentName.isNullOrBlank()) return readableFileName(documentName)
 
@@ -49,7 +50,7 @@ object AlarmSoundUtils {
             ?.substringAfterLast('/')
             ?.substringAfterLast(':')
             ?.takeIf { it.isNotBlank() }
-        return uriName?.let(::readableFileName) ?: ringtoneTitle ?: "Custom sound"
+        return uriName?.let(::readableFileName) ?: ringtoneTitle ?: Strings.get(R.string.custom_sound)
     }
 
     private fun readableFileName(name: String): String {
@@ -59,7 +60,7 @@ object AlarmSoundUtils {
             .trim()
             .split(Regex("\\s+"))
             .joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
-            .ifBlank { "Custom sound" }
+            .ifBlank { Strings.get(R.string.custom_sound) }
     }
 
     private fun documentDisplayName(context: Context, uri: Uri): String? {
@@ -81,7 +82,7 @@ object AlarmSoundUtils {
     fun createPickerIntent(
         context: Context,
         existingUri: Uri?,
-        title: String = "Select alarm sound"
+        title: String = Strings.get(R.string.select_alarm_sound)
     ): Intent {
         return Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
             putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)

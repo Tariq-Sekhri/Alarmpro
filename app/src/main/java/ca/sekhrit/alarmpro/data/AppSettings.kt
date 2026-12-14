@@ -1,13 +1,20 @@
 package ca.sekhrit.alarmpro.data
+import androidx.annotation.StringRes
+import ca.sekhrit.alarmpro.R
+import ca.sekhrit.alarmpro.util.Strings
 
-enum class TimePickerStyle(val label: String) {
-    ANALOG("Analog (Round Clock)"),
-    SPINNER("Spinner (Scroll Wheel)")
+enum class TimePickerStyle(@StringRes private val labelRes: Int) {
+    ANALOG(R.string.time_picker_analog),
+    SPINNER(R.string.time_picker_spinner);
+
+    val label: String get() = Strings.get(labelRes)
 }
 
-enum class TimerControlStyle(val label: String) {
-    SWITCH("Switch"),
-    PLAY_PAUSE_BUTTON("Play/pause button")
+enum class TimerControlStyle(@StringRes private val labelRes: Int) {
+    SWITCH(R.string.timer_control_switch),
+    PLAY_PAUSE_BUTTON(R.string.timer_control_play_pause);
+
+    val label: String get() = Strings.get(labelRes)
 }
 
 enum class TimerSortMode {
@@ -16,9 +23,11 @@ enum class TimerSortMode {
     TIME_DESC
 }
 
-enum class AlarmSortMode(val label: String) {
-    NEXT_TRIGGER("Next trigger"),
-    TIME_OF_DAY("Time of day")
+enum class AlarmSortMode(@StringRes private val labelRes: Int) {
+    NEXT_TRIGGER(R.string.sort_next_trigger),
+    TIME_OF_DAY(R.string.time_of_day);
+
+    val label: String get() = Strings.get(labelRes)
 }
 
 data class AppSettings(

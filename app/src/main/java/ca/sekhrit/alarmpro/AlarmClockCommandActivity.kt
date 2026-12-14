@@ -65,7 +65,7 @@ class AlarmClockCommandActivity : Activity() {
 
     private fun openFeature(feature: String?) {
         when (feature?.lowercase()) {
-            "stopwatch", "stop watch", "time tracker" -> openMain("stopwatch")
+            "stopwatch", "stop watch", "time tracker", "stoppuhr" -> openMain("stopwatch")
             else -> openMain("alarm")
         }
     }
