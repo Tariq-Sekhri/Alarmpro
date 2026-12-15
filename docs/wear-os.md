@@ -57,6 +57,25 @@ key. Debug builds from the same machine share the debug keystore, so they match.
 - Only alarms are sent to the watch, not timers.
 - Without Google Play Services (phone or watch) nothing is sent.
 
+## Signing a release build
+
+The watch app is signed with the same key as the phone app. It reads the same
+settings: `keystore.properties` in the project root (`storeFile`, `storePassword`,
+`keyAlias`, `keyPassword`) or the environment variables `ANDROID_KEYSTORE_PATH`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Without
+them `:wear:assembleRelease` produces an unsigned APK that cannot be installed.
+
+```sh
+./gradlew :app:assembleRelease :wear:assembleRelease
+apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+apksigner verify --print-certs wear/build/outputs/apk/release/wear-release.apk
+```
+
+The two `SHA-256 digest` lines of the certificates must be identical. If they differ, the
+watch and the phone do not exchange messages. Debug builds always match when they are
+built on the same machine, because both use its debug keystore. The CI workflow only
+builds the phone app (`:app:bundleRelease`).
+
 ## Publishing
 
 The watch app is a separate APK with the same application id as the phone app. On
