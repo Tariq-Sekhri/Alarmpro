@@ -33,11 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import ca.sekhrit.alarmpro.data.DEFAULT_TIMER_SPEECH_TEMPLATE
+import ca.sekhrit.alarmpro.data.defaultTimerSpeechTemplate
 import ca.sekhrit.alarmpro.data.TimerSpeechFormat
 import ca.sekhrit.alarmpro.data.formatTimerSpeechTemplate
 import ca.sekhrit.alarmpro.ui.theme.WarmAmber
 import ca.sekhrit.alarmpro.viewmodel.AlarmViewModel
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,16 +50,16 @@ fun TimerSpeechFormatScreen(
     val settings by viewModel.settings.collectAsState()
     var format by remember(settings.timerSpeechFormat) { mutableStateOf(settings.timerSpeechFormat) }
     var template by remember(settings.timerSpeechTemplate) { mutableStateOf(settings.timerSpeechTemplate) }
-    val preview = formatTimerSpeechTemplate(template, label = "Pasta", totalSeconds = 300)
+    val preview = formatTimerSpeechTemplate(template, label = Strings.get(R.string.sample_timer_label), totalSeconds = 300)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle("Timer Speech Format") },
+                title = { ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(Strings.get(R.string.timer_speech_format_2)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -75,21 +77,21 @@ fun TimerSpeechFormatScreen(
                 TextButton(
                     onClick = onBack,
                     modifier = Modifier.weight(1f)
-                ) { Text("Cancel") }
+                ) { Text(Strings.get(R.string.cancel)) }
                 Button(
                     onClick = {
                         viewModel.updateSettings(
                             settings.copy(
                                 timerSpeechFormat = format,
                                 timerSpeechTemplate = template.trim().ifBlank {
-                                    DEFAULT_TIMER_SPEECH_TEMPLATE
+                                    defaultTimerSpeechTemplate()
                                 }
                             )
                         )
                         onBack()
                     },
                     modifier = Modifier.weight(1f)
-                ) { Text("Save") }
+                ) { Text(Strings.get(R.string.save)) }
             }
         }
     ) { innerPadding ->
@@ -101,7 +103,7 @@ fun TimerSpeechFormatScreen(
                 .padding(horizontal = 16.dp)
         ) {
             Text(
-                text = "Choose what Alarmpro says when a timer finishes.",
+                text = Strings.get(R.string.choose_what_alarmpro_says_when_a_timer_fin),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 16.dp)
@@ -109,15 +111,15 @@ fun TimerSpeechFormatScreen(
             TextButton(
                 onClick = {
                     format = TimerSpeechFormat.TIME_AND_LABEL
-                    template = DEFAULT_TIMER_SPEECH_TEMPLATE
+                    template = defaultTimerSpeechTemplate()
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Restore defaults")
+                Text(Strings.get(R.string.restore_defaults))
             }
 
             Text(
-                text = "Speech format",
+                text = Strings.get(R.string.speech_format),
                 style = MaterialTheme.typography.titleMedium,
                 color = WarmAmber,
                 modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
@@ -132,32 +134,32 @@ fun TimerSpeechFormatScreen(
 
             if (format == TimerSpeechFormat.CUSTOM) {
                 Text(
-                    text = "Custom speech text",
+                    text = Strings.get(R.string.custom_speech_text),
                     style = MaterialTheme.typography.titleMedium,
                     color = WarmAmber,
                     modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
                 )
                 Text(
-                    text = "Every \$ begins a special token. Everything else is spoken exactly as you type it.",
+                    text = Strings.get(R.string.every_begins_a_special_token_everything_el),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                TokenDescription(token = "\$t", description = "timer duration (example: 10 minutes)")
-                TokenDescription(token = "\$l", description = "timer label")
-                TokenDescription(token = "\$h", description = "total hours")
-                TokenDescription(token = "\$m", description = "remaining minutes")
-                TokenDescription(token = "\$s", description = "remaining seconds")
+                TokenDescription(token = "\$t", description = Strings.get(R.string.timer_duration_example_10_minutes))
+                TokenDescription(token = "\$l", description = Strings.get(R.string.timer_label))
+                TokenDescription(token = "\$h", description = Strings.get(R.string.total_hours))
+                TokenDescription(token = "\$m", description = Strings.get(R.string.remaining_minutes))
+                TokenDescription(token = "\$s", description = Strings.get(R.string.remaining_seconds))
                 OutlinedTextField(
                     value = template,
                     onValueChange = { template = it },
-                    label = { Text("Speech text") },
-                    placeholder = { Text("\$l finished. \$t.") },
+                    label = { Text(Strings.get(R.string.speech_text)) },
+                    placeholder = { Text(defaultTimerSpeechTemplate()) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp)
                 )
                 Text(
-                    text = "Preview: ${preview ?: "No speech"}",
+                    text = Strings.get(R.string.speech_preview, preview ?: Strings.get(R.string.no_speech)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 12.dp)
@@ -175,11 +177,11 @@ private fun SpeechFormatChoice(
     onClick: () -> Unit
 ) {
     val description = when (option) {
-        TimerSpeechFormat.OFF -> "Do not speak when a timer finishes"
-        TimerSpeechFormat.TIME -> "Speak the timer duration"
-        TimerSpeechFormat.LABEL -> "Speak only the timer label"
-        TimerSpeechFormat.TIME_AND_LABEL -> "Speak the duration, then the label"
-        TimerSpeechFormat.CUSTOM -> "Write exactly what should be spoken"
+        TimerSpeechFormat.OFF -> Strings.get(R.string.do_not_speak_when_a_timer_finishes)
+        TimerSpeechFormat.TIME -> Strings.get(R.string.speak_the_timer_duration)
+        TimerSpeechFormat.LABEL -> Strings.get(R.string.speak_only_the_timer_label)
+        TimerSpeechFormat.TIME_AND_LABEL -> Strings.get(R.string.speak_the_duration_then_the_label)
+        TimerSpeechFormat.CUSTOM -> Strings.get(R.string.write_exactly_what_should_be_spoken)
     }
     Row(
         modifier = Modifier

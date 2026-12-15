@@ -3,9 +3,10 @@ package ca.sekhrit.alarmpro.data
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import ca.sekhrit.alarmpro.util.Storage
 
 class AlarmGroupRepository(context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = Storage.prefs(context, PREFS_NAME)
 
     fun loadGroups(): List<AlarmGroup> {
         val raw = prefs.getString(KEY_GROUPS, null) ?: return emptyList()

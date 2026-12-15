@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ca.sekhrit.alarmpro.ui.components.SettingsNavRow
 import ca.sekhrit.alarmpro.ui.components.SettingsCategoryHeader
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,14 +41,14 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle("Settings")
+                    ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(Strings.get(R.string.settings))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.back))
                     }
                 }
             )
@@ -59,28 +61,28 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             SettingsNavRow(
-                title = "General Settings",
+                title = Strings.get(R.string.general_settings),
                 icon = Icons.Default.Settings,
                 onClick = onOpenGeneral
             )
             SettingsNavRow(
-                title = "Default Alarm Settings",
+                title = Strings.get(R.string.default_alarm_settings),
                 icon = Icons.Default.Alarm,
                 onClick = onOpenDefaultAlarm
             )
             SettingsNavRow(
-                title = "Timer Settings",
+                title = Strings.get(R.string.timer_settings),
                 icon = Icons.Default.HourglassEmpty,
                 onClick = onOpenTimer
             )
             SettingsNavRow(
-                title = "Stopwatch Settings",
+                title = Strings.get(R.string.stopwatch_settings),
                 icon = Icons.Default.Timer,
                 onClick = onOpenStopwatch
             )
-            SettingsCategoryHeader("Acknowledgements")
+            SettingsCategoryHeader(Strings.get(R.string.acknowledgements))
             Text(
-                text = "Special thanks to John.",
+                text = Strings.get(R.string.special_thanks_to_john),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)

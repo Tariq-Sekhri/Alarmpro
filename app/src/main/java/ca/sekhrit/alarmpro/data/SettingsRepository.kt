@@ -1,36 +1,50 @@
 package ca.sekhrit.alarmpro.data
 
 import android.content.Context
+import ca.sekhrit.alarmpro.util.Storage
 
 class SettingsRepository(context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = Storage.prefs(context, PREFS_NAME)
 
     fun load(): AppSettings {
         return AppSettings(
             defaultSnoozeEnabled = prefs.getBoolean(KEY_DEFAULT_SNOOZE_ENABLED, true),
             defaultSnoozeMinutes = prefs.getInt(KEY_DEFAULT_SNOOZE_MINUTES, prefs.getInt(KEY_LEGACY_SNOOZE, 10)),
+            snoozeReductionMinutes = prefs.getInt(KEY_SNOOZE_REDUCTION_MINUTES, 0).coerceAtLeast(0),
             defaultVibrate = prefs.getBoolean(KEY_DEFAULT_VIBRATE, prefs.getBoolean(KEY_LEGACY_VIBRATION, true)),
+            watchVibrateEnabled = prefs.getBoolean(KEY_WATCH_VIBRATE, false),
             defaultReadLabelAloud = prefs.getBoolean(KEY_DEFAULT_READ_ALOUD, false),
             defaultAlarmSoundUri = prefs.getString(KEY_DEFAULT_ALARM_SOUND, null)?.ifBlank { null },
             timerSoundUri = prefs.getString(KEY_TIMER_SOUND, null)?.ifBlank { null },
             use24HourFormat = prefs.getBoolean(KEY_24H, false),
             timerSpeechFormat = TimerSpeechFormat.fromStored(prefs.getString(KEY_TIMER_SPEECH, null)),
-            timerSpeechTemplate = prefs.getString(KEY_TIMER_SPEECH_TEMPLATE, DEFAULT_TIMER_SPEECH_TEMPLATE)
-                ?.takeIf { it.isNotBlank() } ?: DEFAULT_TIMER_SPEECH_TEMPLATE,
-            alarmSpeechWithLabel = prefs.getString(KEY_ALARM_SPEECH_WITH_LABEL, DEFAULT_ALARM_SPEECH_WITH_LABEL)
-                ?.takeIf { it.isNotBlank() } ?: DEFAULT_ALARM_SPEECH_WITH_LABEL,
-            alarmSpeechWithoutLabel = prefs.getString(KEY_ALARM_SPEECH_WITHOUT_LABEL, DEFAULT_ALARM_SPEECH_WITHOUT_LABEL)
-                ?: DEFAULT_ALARM_SPEECH_WITHOUT_LABEL,
+            timerSpeechTemplate = resolveSpeechTemplate(
+                prefs.getString(KEY_TIMER_SPEECH_TEMPLATE, null),
+                DEFAULT_TIMER_SPEECH_TEMPLATE,
+                defaultTimerSpeechTemplate()
+            ),
+            alarmSpeechWithLabel = resolveSpeechTemplate(
+                prefs.getString(KEY_ALARM_SPEECH_WITH_LABEL, null),
+                DEFAULT_ALARM_SPEECH_WITH_LABEL,
+                defaultAlarmSpeechWithLabel()
+            ),
+            alarmSpeechWithoutLabel = resolveSpeechTemplate(
+                prefs.getString(KEY_ALARM_SPEECH_WITHOUT_LABEL, null),
+                DEFAULT_ALARM_SPEECH_WITHOUT_LABEL,
+                defaultAlarmSpeechWithoutLabel(),
+                allowBlank = true
+            ),
             alarmElapsedSpeechTiming = try {
                 AlarmElapsedSpeechTiming.valueOf(
                     prefs.getString(KEY_ALARM_ELAPSED_SPEECH_TIMING, AlarmElapsedSpeechTiming.AFTER_EACH_SNOOZE.name)
                         ?: AlarmElapsedSpeechTiming.AFTER_EACH_SNOOZE.name
                 )
             } catch (_: Exception) { AlarmElapsedSpeechTiming.AFTER_EACH_SNOOZE },
-            alarmElapsedSpeechTemplate = prefs.getString(
-                KEY_ALARM_ELAPSED_SPEECH_TEMPLATE,
-                DEFAULT_ALARM_ELAPSED_SPEECH_TEMPLATE
-            )?.takeIf { it.isNotBlank() } ?: DEFAULT_ALARM_ELAPSED_SPEECH_TEMPLATE,
+            alarmElapsedSpeechTemplate = resolveSpeechTemplate(
+                prefs.getString(KEY_ALARM_ELAPSED_SPEECH_TEMPLATE, null),
+                DEFAULT_ALARM_ELAPSED_SPEECH_TEMPLATE,
+                defaultAlarmElapsedSpeechTemplate()
+            ),
             speechRate = SpeechRate.fromName(prefs.getString(KEY_SPEECH_RATE, null)),
             upcomingAlarmLeadMinutes = prefs.getInt(KEY_UPCOMING_ALARM_LEAD, 60),
             timePickerStyle = try {
@@ -72,7 +86,9 @@ class SettingsRepository(context: Context) {
         prefs.edit()
             .putBoolean(KEY_DEFAULT_SNOOZE_ENABLED, settings.defaultSnoozeEnabled)
             .putInt(KEY_DEFAULT_SNOOZE_MINUTES, settings.defaultSnoozeMinutes)
+            .putInt(KEY_SNOOZE_REDUCTION_MINUTES, settings.snoozeReductionMinutes)
             .putBoolean(KEY_DEFAULT_VIBRATE, settings.defaultVibrate)
+            .putBoolean(KEY_WATCH_VIBRATE, settings.watchVibrateEnabled)
             .putBoolean(KEY_DEFAULT_READ_ALOUD, settings.defaultReadLabelAloud)
             .putString(KEY_DEFAULT_ALARM_SOUND, settings.defaultAlarmSoundUri.orEmpty())
             .putString(KEY_TIMER_SOUND, settings.timerSoundUri.orEmpty())
@@ -117,7 +133,9 @@ class SettingsRepository(context: Context) {
         private const val PREFS_NAME = "alarmpro_prefs"
         private const val KEY_DEFAULT_SNOOZE_ENABLED = "default_snooze_enabled"
         private const val KEY_DEFAULT_SNOOZE_MINUTES = "default_snooze_minutes"
+        private const val KEY_SNOOZE_REDUCTION_MINUTES = "snooze_reduction_minutes"
         private const val KEY_DEFAULT_VIBRATE = "default_vibrate"
+        private const val KEY_WATCH_VIBRATE = "watch_vibrate"
         private const val KEY_DEFAULT_READ_ALOUD = "default_read_aloud"
         private const val KEY_DEFAULT_ALARM_SOUND = "default_alarm_sound"
         private const val KEY_TIMER_SOUND = "timer_sound"

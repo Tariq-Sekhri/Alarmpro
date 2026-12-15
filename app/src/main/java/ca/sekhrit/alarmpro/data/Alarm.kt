@@ -21,6 +21,8 @@ data class Alarm(
     val soundUri: String? = null,
     val groupId: String? = null,
     val snoozedUntilEpochMillis: Long? = null,
+    /** Snoozes taken since the alarm last rang fresh; drives the snooze reduction. */
+    val snoozeCount: Int = 0,
     val createdEpochDay: Long = java.time.LocalDate.now().toEpochDay(),
     val isArchived: Boolean = false,
     val archivedAtEpochMillis: Long? = null

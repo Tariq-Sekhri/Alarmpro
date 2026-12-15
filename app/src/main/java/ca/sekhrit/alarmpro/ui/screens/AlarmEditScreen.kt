@@ -79,6 +79,8 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.Instant
 import kotlinx.coroutines.delay
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -266,7 +268,7 @@ fun AlarmEditScreen(
             TopAppBar(
                 title = {
                     ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(
-                        if (existing == null) "New alarm" else "Edit alarm"
+                        if (existing == null) Strings.get(R.string.new_alarm) else Strings.get(R.string.edit_alarm)
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -274,7 +276,7 @@ fun AlarmEditScreen(
                 ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.back))
                     }
                 },
                 actions = {
@@ -294,7 +296,7 @@ fun AlarmEditScreen(
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Text(if (existing == null) "Create alarm" else "Save changes")
+                Text(if (existing == null) Strings.get(R.string.create_alarm) else Strings.get(R.string.save_changes))
             }
         }
     ) { innerPadding ->
@@ -345,13 +347,13 @@ fun AlarmEditScreen(
                     color = TextSecondary
                 )
             }
-            EditorSection("Schedule") {
+            EditorSection(Strings.get(R.string.schedule)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Repeating")
+                Text(Strings.get(R.string.repeating))
                 RepeatTypeDropdown(
                     selected = if (isRepeating) repeatType else RepeatType.ONCE,
                     expanded = repeatMenuExpanded,
@@ -377,7 +379,7 @@ fun AlarmEditScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Every", style = MaterialTheme.typography.labelLarge)
+                        Text(Strings.get(R.string.every), style = MaterialTheme.typography.labelLarge)
                         OutlinedTextField(
                             value = weekIntervalText,
                             onValueChange = { value ->
@@ -389,12 +391,12 @@ fun AlarmEditScreen(
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
-                        Text("weeks", style = MaterialTheme.typography.labelLarge)
+                        Text(Strings.get(R.string.weeks), style = MaterialTheme.typography.labelLarge)
                     }
                 }
 
                 if (repeatType == RepeatType.MONTHLY) {
-                    Text("Day of month", style = MaterialTheme.typography.labelLarge)
+                    Text(Strings.get(R.string.day_of_month), style = MaterialTheme.typography.labelLarge)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -405,14 +407,14 @@ fun AlarmEditScreen(
                         OutlinedButton(onClick = { dayOfMonth = (dayOfMonth % 31) + 1 }) { Text("+") }
                     }
                     Text(
-                        "If a month doesn't have this day, the alarm runs on that month's last day.",
+                        Strings.get(R.string.if_a_month_doesnt_have_this_day_the_alarm),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 if (repeatType == RepeatType.YEARLY) {
-                    Text("Date", style = MaterialTheme.typography.labelLarge)
+                    Text(Strings.get(R.string.date), style = MaterialTheme.typography.labelLarge)
                     InlineYearlyDateField(
                         date = repeatAnchorDate,
                         onDateSelected = { repeatAnchorDate = it }
@@ -426,14 +428,14 @@ fun AlarmEditScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(if (isRepeating) "Days" else "Day", style = MaterialTheme.typography.labelLarge)
+                    Text(if (isRepeating) Strings.get(R.string.days) else Strings.get(R.string.day), style = MaterialTheme.typography.labelLarge)
                     if (isRepeating) {
                         OutlinedButton(
                             onClick = { selectedDays = (1..7).toSet() },
                             modifier = Modifier.height(36.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp)
                         ) {
-                            Text("Every day")
+                            Text(Strings.get(R.string.every_day))
                         }
                     }
                 }
@@ -479,9 +481,9 @@ fun AlarmEditScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Delete after dismissal")
+                            Text(Strings.get(R.string.delete_after_dismissal))
                             Text(
-                                "Remove this one-time alarm after it rings and is dismissed",
+                                Strings.get(R.string.remove_this_one_time_alarm_after_it_rings),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -492,19 +494,19 @@ fun AlarmEditScreen(
             }
             }
             }
-            EditorSection("Details") {
+            EditorSection(Strings.get(R.string.details)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Name") },
-                    placeholder = { Text(defaultLabelPreview ?: "Optional") },
+                    label = { Text(Strings.get(R.string.name)) },
+                    placeholder = { Text(defaultLabelPreview ?: Strings.get(R.string.optional)) },
                     singleLine = true
                 )
                 defaultLabelPreview?.let { preview ->
                     Text(
-                        text = "Default name: $preview",
+                        text = Strings.get(R.string.default_name_preview, preview),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 16.dp)
@@ -516,9 +518,9 @@ fun AlarmEditScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(start = 16.dp)) {
-                        Text("Speak time & label")
+                        Text(Strings.get(R.string.speak_time_and_label))
                         Text(
-                            "Speaks when the alarm rings",
+                            Strings.get(R.string.speaks_when_the_alarm_rings),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -537,7 +539,7 @@ fun AlarmEditScreen(
                     onSoundPicked = { uri ->
                         customSoundUri = AlarmSoundUtils.uriToStorage(uri)
                     },
-                    buttonTextPrefix = "Sound ·",
+                    buttonTextPrefix = Strings.get(R.string.sound),
                     inlineChoices = true
                 )
                 Row(
@@ -545,14 +547,14 @@ fun AlarmEditScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Vibrate during alarm", modifier = Modifier.padding(start = 16.dp))
+                    Text(Strings.get(R.string.vibrate_during_alarm), modifier = Modifier.padding(start = 16.dp))
                     Switch(checked = vibrate, onCheckedChange = { vibrate = it })
                 }
 
                 val selectedGroupLabel = when {
-                    createNewGroup -> "New group"
-                    selectedGroupId == null -> "No group"
-                    else -> availableGroups.find { it.id == selectedGroupId }?.label ?: "No group"
+                    createNewGroup -> Strings.get(R.string.new_group)
+                    selectedGroupId == null -> Strings.get(R.string.no_group)
+                    else -> availableGroups.find { it.id == selectedGroupId }?.label ?: Strings.get(R.string.no_group)
                 }
                 ExposedDropdownMenuBox(
                     expanded = groupMenuExpanded,
@@ -564,7 +566,7 @@ fun AlarmEditScreen(
                         onValueChange = {},
                         readOnly = true,
                         singleLine = true,
-                        label = { Text("Group") },
+                        label = { Text(Strings.get(R.string.group)) },
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = groupMenuExpanded)
                         },
@@ -576,7 +578,7 @@ fun AlarmEditScreen(
                         modifier = Modifier.exposedDropdownSize(matchTextFieldWidth = true)
                     ) {
                         DropdownMenuItem(
-                            text = { Text("No group") },
+                            text = { Text(Strings.get(R.string.no_group)) },
                             onClick = {
                                 createNewGroup = false
                                 selectedGroupId = null
@@ -594,7 +596,7 @@ fun AlarmEditScreen(
                             )
                         }
                         DropdownMenuItem(
-                            text = { Text("New group") },
+                            text = { Text(Strings.get(R.string.new_group)) },
                             onClick = {
                                 createNewGroup = true
                                 selectedGroupId = null
@@ -608,15 +610,15 @@ fun AlarmEditScreen(
                         value = newGroupName,
                         onValueChange = { newGroupName = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("New group name") },
-                        placeholder = { Text("e.g. wake up") },
+                        label = { Text(Strings.get(R.string.new_group_name)) },
+                        placeholder = { Text(Strings.get(R.string.e_g_wake_up)) },
                         singleLine = true
                     )
                 }
 
             }
             }
-            EditorSection("After ringing") {
+            EditorSection(Strings.get(R.string.after_ringing)) {
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -624,13 +626,13 @@ fun AlarmEditScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Allow snooze")
+                        Text(Strings.get(R.string.allow_snooze))
                     }
                     Switch(checked = snoozeEnabled, onCheckedChange = { snoozeEnabled = it })
                 }
                 if (snoozeEnabled) {
                     MinuteControl(
-                        label = "Snooze for",
+                        label = Strings.get(R.string.snooze_for),
                         value = if (useDefaultSnoozeLength) settings.defaultSnoozeMinutes else customSnoozeMinutes,
                         onValueChange = {
                             customSnoozeMinutes = it
@@ -652,9 +654,9 @@ fun AlarmEditScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Ask me to confirm I'm awake")
+                            Text(Strings.get(R.string.ask_me_to_confirm_im_awake))
                             Text(
-                                "Shows silently after this alarm is dismissed",
+                                Strings.get(R.string.shows_silently_after_this_alarm_is_dismiss),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -662,8 +664,8 @@ fun AlarmEditScreen(
                         Switch(checked = wakeCheckEnabled, onCheckedChange = { wakeCheckEnabled = it })
                     }
                     if (wakeCheckEnabled) {
-                        MinuteControl("Check after", wakeCheckDelayMinutes, onValueChange = { wakeCheckDelayMinutes = it })
-                        MinuteControl("Re-ring after", wakeCheckResponseMinutes, onValueChange = { wakeCheckResponseMinutes = it })
+                        MinuteControl(Strings.get(R.string.check_after), wakeCheckDelayMinutes, onValueChange = { wakeCheckDelayMinutes = it })
+                        MinuteControl(Strings.get(R.string.re_ring_after), wakeCheckResponseMinutes, onValueChange = { wakeCheckResponseMinutes = it })
                     }
                 }
             }
@@ -710,7 +712,7 @@ private fun MinuteControl(
                 enabled = resetEnabled,
                 modifier = Modifier.size(36.dp)
             ) {
-                Icon(Icons.Default.Refresh, contentDescription = "Reset to default", modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Refresh, contentDescription = Strings.get(R.string.reset_to_default), modifier = Modifier.size(18.dp))
             }
         }
         IconButton(
@@ -734,7 +736,7 @@ private fun MinuteControl(
             onClick = { onValueChange((value + 1).coerceAtMost(9999)) },
             modifier = Modifier.size(36.dp)
         ) { Text("+") }
-        Text("min", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+        Text(Strings.get(R.string.min_2), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
     }
 }
 
@@ -823,18 +825,18 @@ private fun RepeatTypeDropdown(
     modifier: Modifier = Modifier
 ) {
     val options = listOf(
-        RepeatType.ONCE to "One-time",
-        RepeatType.WEEKLY to "Weekly",
-        RepeatType.INTERVAL_WEEKS to "Every N weeks",
-        RepeatType.MONTHLY to "Monthly",
-        RepeatType.YEARLY to "Yearly"
+        RepeatType.ONCE to Strings.get(R.string.one_time),
+        RepeatType.WEEKLY to Strings.get(R.string.weekly),
+        RepeatType.INTERVAL_WEEKS to Strings.get(R.string.every_n_weeks),
+        RepeatType.MONTHLY to Strings.get(R.string.monthly),
+        RepeatType.YEARLY to Strings.get(R.string.yearly)
     )
     val selectedLabel = when (selected) {
-        RepeatType.ONCE -> "One-time"
-        RepeatType.INTERVAL_WEEKS -> "Every N weeks"
-        RepeatType.MONTHLY -> "Monthly"
-        RepeatType.YEARLY -> "Yearly"
-        else -> "Weekly"
+        RepeatType.ONCE -> Strings.get(R.string.one_time)
+        RepeatType.INTERVAL_WEEKS -> Strings.get(R.string.every_n_weeks)
+        RepeatType.MONTHLY -> Strings.get(R.string.monthly)
+        RepeatType.YEARLY -> Strings.get(R.string.yearly)
+        else -> Strings.get(R.string.weekly)
     }
     ExposedDropdownMenuBox(
         expanded = expanded,

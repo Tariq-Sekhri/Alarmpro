@@ -70,6 +70,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.util.Storage
 
 class AlarmRingActivity : ComponentActivity() {
     private var mediaPlayer: MediaPlayer? = null
@@ -163,9 +165,9 @@ class AlarmRingActivity : ComponentActivity() {
         }
 
         val headline = when (ringType) {
-            TYPE_PREVIEW -> "Preview"
-            TYPE_TIMER -> if (label.isBlank()) "Timer" else label
-            else -> "Alarm"
+            TYPE_PREVIEW -> Strings.get(R.string.preview)
+            TYPE_TIMER -> if (label.isBlank()) Strings.get(R.string.timer) else label
+            else -> Strings.get(R.string.alarm)
         }
         val scheduledTime = LocalTime.of(hour, minute)
         val scheduledTimeParts = if (ringType == TYPE_ALARM || ringType == TYPE_PREVIEW) {
@@ -178,7 +180,7 @@ class AlarmRingActivity : ComponentActivity() {
             .format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()))
             .uppercase(Locale.getDefault())
 
-        val controls = getSharedPreferences("alarmpro_prefs", Context.MODE_PRIVATE)
+        val controls = Storage.prefs(this, "alarmpro_prefs")
         if (ringType == TYPE_ALARM || ringType == TYPE_PREVIEW) {
             volumeAction = controls.getString("ring_volume_action", "none") ?: "none"
             shakeAction = controls.getString("ring_shake_action", "none") ?: "none"
@@ -335,7 +337,7 @@ private fun WakeCheckScreen(onConfirm: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         RingActionButton(
-            text = "I'M AWAKE",
+            text = Strings.get(R.string.im_awake),
             onClick = onConfirm,
             modifier = Modifier
                 .fillMaxWidth()
@@ -466,21 +468,21 @@ private fun DefaultAlarmRingScreen(
         ) {
             if (showSnooze) {
                 RingActionButton(
-                    text = if (holdSnooze) "HOLD TO SNOOZE" else "SNOOZE",
+                    text = if (holdSnooze) Strings.get(R.string.hold_to_snooze) else Strings.get(R.string.snooze),
                     hold = holdSnooze,
                     onClick = onSnooze,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 RingActionButton(
-                    text = if (holdDismiss) "HOLD TO DISMISS" else "DISMISS",
+                    text = if (holdDismiss) Strings.get(R.string.hold_to_dismiss) else Strings.get(R.string.dismiss),
                     hold = holdDismiss,
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
                 )
             } else {
                 RingActionButton(
-                    text = if (holdDismiss) "HOLD TO DISMISS" else "DISMISS",
+                    text = if (holdDismiss) Strings.get(R.string.hold_to_dismiss) else Strings.get(R.string.dismiss),
                     hold = holdDismiss,
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxSize()

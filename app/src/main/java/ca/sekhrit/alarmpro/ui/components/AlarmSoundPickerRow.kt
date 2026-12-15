@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import ca.sekhrit.alarmpro.util.AlarmSoundUtils
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @Composable
 fun AlarmSoundPickerRow(
@@ -36,10 +38,10 @@ fun AlarmSoundPickerRow(
     modifier: Modifier = Modifier,
     buttonTextPrefix: String? = null,
     inlineChoices: Boolean = false,
-    title: String = "Choose alarm sound",
-    text: String = "Choose a system ringtone or select any audio file on your device.",
-    contentDescription: String = "Change alarm sound",
-    pickerTitle: String = "Select alarm sound"
+    title: String = Strings.get(R.string.choose_alarm_sound),
+    text: String = Strings.get(R.string.choose_a_system_ringtone_or_select_any_aud),
+    contentDescription: String = Strings.get(R.string.change_alarm_sound),
+    pickerTitle: String = Strings.get(R.string.select_alarm_sound)
 ) {
     val context = LocalContext.current
     var showSourceDialog by remember { mutableStateOf(false) }
@@ -74,7 +76,7 @@ fun AlarmSoundPickerRow(
                         ringtoneLauncher.launch(AlarmSoundUtils.createPickerIntent(context, pickerUri, pickerTitle))
                     }
                 ) {
-                    Text("System ringtone")
+                    Text(Strings.get(R.string.system_ringtone))
                 }
             },
             dismissButton = {
@@ -85,10 +87,10 @@ fun AlarmSoundPickerRow(
                             audioFileLauncher.launch(arrayOf("audio/*"))
                         }
                     ) {
-                        Text("Audio file")
+                        Text(Strings.get(R.string.audio_file))
                     }
                     TextButton(onClick = { showSourceDialog = false }) {
-                        Text("Cancel")
+                        Text(Strings.get(R.string.cancel))
                     }
                 }
             }
@@ -129,14 +131,14 @@ fun AlarmSoundPickerRow(
                     ringtoneLauncher.launch(AlarmSoundUtils.createPickerIntent(context, pickerUri, pickerTitle))
                 },
                 modifier = Modifier.weight(1f)
-            ) { Text("System sounds") }
+            ) { Text(Strings.get(R.string.system_sounds)) }
             TextButton(
                 onClick = {
                     showSourceDialog = false
                     audioFileLauncher.launch(arrayOf("audio/*"))
                 },
                 modifier = Modifier.weight(1f)
-            ) { Text("Audio file") }
+            ) { Text(Strings.get(R.string.audio_file)) }
         }
     }
     }

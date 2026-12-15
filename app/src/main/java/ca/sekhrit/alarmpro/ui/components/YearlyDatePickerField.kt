@@ -16,6 +16,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,7 +28,7 @@ fun YearlyDatePickerField(
     var showPicker by remember { mutableStateOf(false) }
 
     OutlinedButton(onClick = { showPicker = true }) {
-        Text(date.format(DateTimeFormatter.ofPattern("MMMM d")))
+        Text(date.format(DateTimeFormatter.ofPattern(Strings.get(R.string.pattern_month_day))))
     }
 
     if (showPicker) {
@@ -44,12 +46,12 @@ fun YearlyDatePickerField(
                         showPicker = false
                     }
                 ) {
-                    Text("OK")
+                    Text(Strings.get(R.string.ok))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showPicker = false }) {
-                    Text("Cancel")
+                    Text(Strings.get(R.string.cancel))
                 }
             }
         ) {

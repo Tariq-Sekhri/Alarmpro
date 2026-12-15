@@ -11,6 +11,8 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
 import ca.sekhrit.alarmpro.domain.AlarmActions
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 /**
  * A silent, full-screen overlay used only while the display is already awake.
@@ -35,7 +37,7 @@ object WakeCheckOverlay {
             setBackgroundColor(Color.BLACK)
         }
         val button = Button(appContext).apply {
-            text = "I'M AWAKE"
+            text = Strings.get(R.string.im_awake)
             textSize = 22f
             setTextColor(Color.WHITE)
             background = GradientDrawable().apply {

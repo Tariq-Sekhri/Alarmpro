@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @Composable
 fun DurationPickerDialog(
@@ -118,7 +120,7 @@ fun DurationPickerDialog(
                     verticalAlignment = Alignment.Top
                 ) {
                     DurationWheel(
-                        label = "hour",
+                        label = Strings.get(R.string.hour_2),
                         value = hours,
                         maxValue = 99,
                         onValueChange = { hours = it },
@@ -134,7 +136,7 @@ fun DurationPickerDialog(
                             .padding(top = 93.dp)
                     )
                     DurationWheel(
-                        label = "min",
+                        label = Strings.get(R.string.min_2),
                         value = minutes,
                         maxValue = 59,
                         onValueChange = { minutes = it },
@@ -151,7 +153,7 @@ fun DurationPickerDialog(
                                 .padding(top = 93.dp)
                         )
                         DurationWheel(
-                            label = "sec",
+                            label = Strings.get(R.string.sec_2),
                             value = seconds,
                             maxValue = 59,
                             onValueChange = { seconds = it },
@@ -168,7 +170,7 @@ fun DurationPickerDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "Label:",
+                            text = Strings.get(R.string.label_2),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -184,7 +186,7 @@ fun DurationPickerDialog(
                                     Box(modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
                                         if (label.isEmpty()) {
                                             Text(
-                                                text = "none",
+                                                text = Strings.get(R.string.none),
                                                 color = Color(0xFFB9BEC2),
                                                 maxLines = 1
                                             )
@@ -208,13 +210,13 @@ fun DurationPickerDialog(
                     val buttonColors = ButtonDefaults.textButtonColors(contentColor = Color.White)
                     if (onResetToDefault != null) {
                         TextButton(onClick = onResetToDefault, colors = buttonColors) {
-                            Text("RESET TO DEFAULT")
+                            Text(Strings.get(R.string.reset_to_default_2))
                         }
                     } else {
                         Spacer(modifier = Modifier.weight(1f))
                     }
                     Spacer(modifier = Modifier.weight(1f))
-                    TextButton(onClick = onDismiss, colors = buttonColors) { Text("CANCEL") }
+                    TextButton(onClick = onDismiss, colors = buttonColors) { Text(Strings.get(R.string.cancel_2)) }
                     TextButton(
                         colors = buttonColors,
                         onClick = {
@@ -222,7 +224,7 @@ fun DurationPickerDialog(
                             if (total > 0) onConfirm(total, label)
                         }
                     ) {
-                        Text("OK")
+                        Text(Strings.get(R.string.ok))
                     }
                 }
             }

@@ -8,7 +8,7 @@ import ca.sekhrit.alarmpro.data.AlarmGroupRepository
 import ca.sekhrit.alarmpro.data.AlarmRepository
 import ca.sekhrit.alarmpro.data.SettingsRepository
 import ca.sekhrit.alarmpro.data.isSnoozeAllowed
-import ca.sekhrit.alarmpro.data.resolveSnoozeMinutes
+import ca.sekhrit.alarmpro.data.nextSnoozeMinutes
 import ca.sekhrit.alarmpro.MainActivity
 import ca.sekhrit.alarmpro.data.TimerRepository
 import ca.sekhrit.alarmpro.data.TimerPresetRepository
@@ -88,6 +88,7 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
         val isSnooze = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_SNOOZE, false)
+        if (!isSnooze) AlarmActions.resetSnoozeSeries(context, alarmId)
         val prepared = prepareScheduledAlarm(context, alarmId) ?: run {
             pendingResult.finish()
             return
@@ -180,7 +181,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 )
             }
             val snoozeAllowed = alarm.isSnoozeAllowed(settings)
-            val snoozeMinutes = alarm.resolveSnoozeMinutes(settings)
+            val snoozeMinutes = alarm.nextSnoozeMinutes(settings)
             val soundUri = AlarmSoundUtils.resolvePlaybackUri(context, alarm, settings).toString()
 
             NotificationHelper.cancelUpcomingNotification(context, alarmId)

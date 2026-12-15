@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle
 import ca.sekhrit.alarmpro.viewmodel.AlarmViewModel
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,13 +35,13 @@ fun NotesScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { AutoSizingTopAppBarTitle("Notes") },
+                title = { AutoSizingTopAppBarTitle(Strings.get(R.string.notes)) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
                 actions = {
                     IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                        Icon(Icons.Default.Settings, contentDescription = Strings.get(R.string.settings))
                     }
                 }
             )
@@ -52,7 +54,7 @@ fun NotesScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(16.dp),
-            placeholder = { androidx.compose.material3.Text("Write anything…") },
+            placeholder = { androidx.compose.material3.Text(Strings.get(R.string.write_anything)) },
             textStyle = MaterialTheme.typography.bodyLarge
         )
     }

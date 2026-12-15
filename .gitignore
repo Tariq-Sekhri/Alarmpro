@@ -22,3 +22,4 @@ gha-creds-*.json
 /AGENTS.md
 /CLAUDE.md
 /private/
+/wear/build

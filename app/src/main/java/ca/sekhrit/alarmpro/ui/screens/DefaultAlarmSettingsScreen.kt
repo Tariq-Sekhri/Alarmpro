@@ -24,6 +24,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import ca.sekhrit.alarmpro.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ca.sekhrit.alarmpro.data.MIN_REDUCED_SNOOZE_MINUTES
 import ca.sekhrit.alarmpro.ui.components.AlarmSoundPickerRow
 import ca.sekhrit.alarmpro.ui.components.DurationPickerDialog
 import ca.sekhrit.alarmpro.ui.components.SettingsSwitchRow
@@ -60,8 +64,11 @@ import ca.sekhrit.alarmpro.ui.components.SettingsValueRow
 import ca.sekhrit.alarmpro.util.AlarmSoundUtils
 import ca.sekhrit.alarmpro.util.TimeUtils
 import ca.sekhrit.alarmpro.viewmodel.AlarmViewModel
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
+import ca.sekhrit.alarmpro.util.Storage
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DefaultAlarmSettingsScreen(
     onBack: () -> Unit,
@@ -71,7 +78,7 @@ fun DefaultAlarmSettingsScreen(
     val settings by viewModel.settings.collectAsState()
     val alarms by viewModel.alarms.collectAsState()
     val context = LocalContext.current
-    val controlPrefs = remember { context.getSharedPreferences("alarmpro_prefs", Context.MODE_PRIVATE) }
+    val controlPrefs = remember { Storage.prefs(context, "alarmpro_prefs") }
     var showControls by remember { mutableStateOf(false) }
     var volumeAction by remember { mutableStateOf(controlPrefs.getString("ring_volume_action", "none") ?: "none") }
     var shakeAction by remember { mutableStateOf(controlPrefs.getString("ring_shake_action", "none") ?: "none") }
@@ -111,9 +118,9 @@ fun DefaultAlarmSettingsScreen(
             onDismissRequest = {
                 pendingDefaultSoundUri?.let { applyDefaultSound(it, applyToAll = false) }
             },
-            title = { Text("Update existing alarms?") },
+            title = { Text(Strings.get(R.string.update_existing_alarms)) },
             text = {
-                Text("Apply the new default alarm sound to all ${alarms.size} existing alarms?")
+                Text(Strings.get(R.string.apply_default_sound_to_n, alarms.size))
             },
             confirmButton = {
                 TextButton(
@@ -121,7 +128,7 @@ fun DefaultAlarmSettingsScreen(
                         pendingDefaultSoundUri?.let { applyDefaultSound(it, applyToAll = true) }
                     }
                 ) {
-                    Text("Update all")
+                    Text(Strings.get(R.string.update_all))
                 }
             },
             dismissButton = {
@@ -130,7 +137,7 @@ fun DefaultAlarmSettingsScreen(
                         pendingDefaultSoundUri?.let { applyDefaultSound(it, applyToAll = false) }
                     }
                 ) {
-                    Text("Default only")
+                    Text(Strings.get(R.string.default_only))
                 }
             }
         )
@@ -138,7 +145,7 @@ fun DefaultAlarmSettingsScreen(
 
     if (showSnoozePickerDialog) {
         DurationPickerDialog(
-            title = "Snooze Duration:",
+            title = Strings.get(R.string.snooze_duration),
             initialTotalSeconds = settings.defaultSnoozeMinutes * 60,
             showLabel = false,
             showSeconds = false,
@@ -155,7 +162,7 @@ fun DefaultAlarmSettingsScreen(
     }
     if (showWakeCheckDelayDialog) {
         DurationPickerDialog(
-            title = "Check after",
+            title = Strings.get(R.string.check_after),
             initialTotalSeconds = settings.defaultWakeCheckDelayMinutes * 60,
             showLabel = false,
             showSeconds = false,
@@ -168,7 +175,7 @@ fun DefaultAlarmSettingsScreen(
     }
     if (showWakeCheckResponseDialog) {
         DurationPickerDialog(
-            title = "Re-ring after no response",
+            title = Strings.get(R.string.re_ring_after_no_response),
             initialTotalSeconds = settings.defaultWakeCheckResponseMinutes * 60,
             showLabel = false,
             showSeconds = false,
@@ -186,7 +193,7 @@ fun DefaultAlarmSettingsScreen(
             TopAppBar(
                 title = {
                     ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(
-                        "Default Alarm Settings"
+                        Strings.get(R.string.default_alarm_settings)
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -194,7 +201,7 @@ fun DefaultAlarmSettingsScreen(
                 ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.back))
                     }
                 }
             )
@@ -208,8 +215,8 @@ fun DefaultAlarmSettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            SettingsValueRow(title = "Alarm controls", value = "Snooze and dismiss shortcuts", onClick = { showControls = true })
-            Text("Default alarm sound", style = MaterialTheme.typography.titleSmall)
+            SettingsValueRow(title = Strings.get(R.string.alarm_controls), value = Strings.get(R.string.snooze_and_dismiss_shortcuts), onClick = { showControls = true })
+            Text(Strings.get(R.string.default_alarm_sound), style = MaterialTheme.typography.titleSmall)
             AlarmSoundPickerRow(
                 soundName = defaultSoundTitle,
                 pickerUri = settings.defaultAlarmSoundUri?.let { Uri.parse(it) }
@@ -226,8 +233,8 @@ fun DefaultAlarmSettingsScreen(
             )
 
             SettingsSwitchRow(
-                title = "Snooze",
-                subtitle = "Allow snooze on new alarms",
+                title = Strings.get(R.string.snooze_2),
+                subtitle = Strings.get(R.string.allow_snooze_on_new_alarms),
                 checked = settings.defaultSnoozeEnabled,
                 onCheckedChange = {
                     viewModel.updateSettings(settings.copy(defaultSnoozeEnabled = it))
@@ -235,7 +242,7 @@ fun DefaultAlarmSettingsScreen(
             )
 
             if (settings.defaultSnoozeEnabled) {
-                Text("Default snooze length", style = MaterialTheme.typography.titleSmall)
+                Text(Strings.get(R.string.default_snooze_length), style = MaterialTheme.typography.titleSmall)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -248,14 +255,39 @@ fun DefaultAlarmSettingsScreen(
                         style = MaterialTheme.typography.bodyLarge
                     )
                     TextButton(onClick = { showSnoozePickerDialog = true }) {
-                        Text("Change")
+                        Text(Strings.get(R.string.change))
+                    }
+                }
+
+                Text(
+                    Strings.get(R.string.shorten_each_snooze),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                Text(
+                    text = snoozeReductionSummary(settings.defaultSnoozeMinutes, settings.snoozeReductionMinutes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(
+                    modifier = Modifier.padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    snoozeReductionOptions.forEach { minutes ->
+                        FilterChip(
+                            selected = settings.snoozeReductionMinutes == minutes,
+                            onClick = {
+                                viewModel.updateSettings(settings.copy(snoozeReductionMinutes = minutes))
+                            },
+                            label = { Text(if (minutes == 0) Strings.get(R.string.off) else Strings.get(R.string.minutes_chip, minutes)) }
+                        )
                     }
                 }
             }
 
             SettingsSwitchRow(
-                title = "Vibrate during alarm",
-                subtitle = "Default for new alarms",
+                title = Strings.get(R.string.vibrate_during_alarm),
+                subtitle = Strings.get(R.string.default_for_new_alarms),
                 checked = settings.defaultVibrate,
                 onCheckedChange = {
                     viewModel.updateSettings(settings.copy(defaultVibrate = it))
@@ -263,24 +295,33 @@ fun DefaultAlarmSettingsScreen(
             )
 
             SettingsSwitchRow(
-                title = "Speak time & label",
-                subtitle = "Default for new alarms",
+                title = Strings.get(R.string.vibrate_watch),
+                subtitle = Strings.get(R.string.vibrate_watch_summary),
+                checked = settings.watchVibrateEnabled,
+                onCheckedChange = {
+                    viewModel.updateSettings(settings.copy(watchVibrateEnabled = it))
+                }
+            )
+
+            SettingsSwitchRow(
+                title = Strings.get(R.string.speak_time_and_label),
+                subtitle = Strings.get(R.string.default_for_new_alarms),
                 checked = settings.defaultReadLabelAloud,
                 onCheckedChange = {
                     viewModel.updateSettings(settings.copy(defaultReadLabelAloud = it))
                 }
             )
             SettingsSwitchRow(
-                title = "Delete one-time alarms after dismissal",
-                subtitle = "Default for new one-time and Google Assistant alarms",
+                title = Strings.get(R.string.delete_one_time_alarms_after_dismissal),
+                subtitle = Strings.get(R.string.default_for_new_one_time_and_google_assist),
                 checked = settings.defaultDeleteOneTimeAlarmsAfterDismiss,
                 onCheckedChange = {
                     viewModel.updateSettings(settings.copy(defaultDeleteOneTimeAlarmsAfterDismiss = it))
                 }
             )
             SettingsSwitchRow(
-                title = "Check I'm awake",
-                subtitle = "Default for new alarms; asks for a silent confirmation after dismissal",
+                title = Strings.get(R.string.check_im_awake),
+                subtitle = Strings.get(R.string.default_for_new_alarms_asks_for_a_silent_c),
                 checked = settings.defaultWakeCheckEnabled,
                 onCheckedChange = {
                     viewModel.updateSettings(settings.copy(defaultWakeCheckEnabled = it))
@@ -288,19 +329,19 @@ fun DefaultAlarmSettingsScreen(
             )
             if (settings.defaultWakeCheckEnabled) {
                 SettingsValueRow(
-                    title = "Check after dismissal",
+                    title = Strings.get(R.string.check_after_dismissal),
                     value = TimeUtils.formatSnoozeDuration(settings.defaultWakeCheckDelayMinutes),
                     onClick = { showWakeCheckDelayDialog = true }
                 )
                 SettingsValueRow(
-                    title = "Re-ring if no response",
+                    title = Strings.get(R.string.re_ring_if_no_response),
                     value = TimeUtils.formatSnoozeDuration(settings.defaultWakeCheckResponseMinutes),
                     onClick = { showWakeCheckResponseDialog = true }
                 )
             }
             SettingsValueRow(
-                title = "Alarm speech format",
-                value = "Customize speech text",
+                title = Strings.get(R.string.alarm_speech_format),
+                value = Strings.get(R.string.customize_speech_text),
                 onClick = onOpenSpeechFormat
             )
         }
@@ -324,25 +365,25 @@ private fun AlarmControlsDialog(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
                 androidx.compose.material3.IconButton(onClick = onClose) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.back), tint = Color.White)
                 }
-                Text("Choose your controls", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+                Text(Strings.get(R.string.choose_your_controls), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
             }
-            Text("Choose how you'd like to snooze and dismiss your alarms.", color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text(Strings.get(R.string.choose_how_youd_like_to_snooze_and_dismiss), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 16.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 18.dp, bottom = 28.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("SNOOZE", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
-                Text("DISMISS", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                Text(Strings.get(R.string.snooze), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                Text(Strings.get(R.string.dismiss), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
             }
-            ControlRow("Volume", "Press volume up or down on your device.", Icons.Filled.VolumeUp,
+            ControlRow(Strings.get(R.string.volume), Strings.get(R.string.press_volume_up_or_down_on_your_device), Icons.Filled.VolumeUp,
                 volumeAction, onVolumeChange)
-            ControlRow("Shake", "Give your device a shake.", Icons.Filled.Vibration,
+            ControlRow(Strings.get(R.string.shake), Strings.get(R.string.give_your_device_a_shake), Icons.Filled.Vibration,
                 shakeAction, onShakeChange)
-            ControlRow("Button", "Tap the on-screen button that appears.", Icons.Filled.TouchApp,
+            ControlRow(Strings.get(R.string.button), Strings.get(R.string.tap_the_on_screen_button_that_appears), Icons.Filled.TouchApp,
                 "both", {}, fixed = true)
             Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = holdSnooze, onCheckedChange = onHoldSnoozeChange)
-                Text("Button safeguard - needs to be held for 3 seconds", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text(Strings.get(R.string.button_safeguard_needs_to_be_held_for_3_se), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center, fontSize = 14.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
                 Checkbox(checked = holdDismiss, onCheckedChange = onHoldDismissChange)
             }
@@ -356,14 +397,14 @@ private fun ControlRow(
     onChange: (String) -> Unit, enabled: Boolean = true, fixed: Boolean = false
 ) {
     Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        ControlTile(icon, "$title snooze", selection == "snooze" || fixed, enabled && !fixed) {
+        ControlTile(icon, Strings.get(R.string.control_x_snooze, title), selection == "snooze" || fixed, enabled && !fixed) {
             onChange(if (selection == "snooze") "none" else "snooze")
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
         }
-        ControlTile(icon, "$title dismiss", selection == "dismiss" || fixed, enabled && !fixed) {
+        ControlTile(icon, Strings.get(R.string.control_x_dismiss, title), selection == "dismiss" || fixed, enabled && !fixed) {
             onChange(if (selection == "dismiss") "none" else "dismiss")
         }
     }
@@ -378,4 +419,16 @@ private fun ControlTile(icon: ImageVector, label: String, selected: Boolean, ena
         Icon(icon, contentDescription = label, modifier = Modifier.size(28.dp),
             tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 0.8f else 0.35f))
     }
+}
+
+private val snoozeReductionOptions = listOf(0, 1, 2, 3, 5)
+
+/** Describes the effect with the user's own numbers, e.g. "10m, 8m, 6m, 4m, ...". */
+private fun snoozeReductionSummary(baseMinutes: Int, reductionMinutes: Int): String {
+    if (reductionMinutes <= 0) return Strings.get(R.string.every_snooze_has_the_same_length)
+    val lengths = generateSequence(baseMinutes) { previous ->
+        (previous - reductionMinutes).coerceAtLeast(minOf(baseMinutes, MIN_REDUCED_SNOOZE_MINUTES))
+    }.take(5).distinct().toList()
+    val tail = if (lengths.last() > MIN_REDUCED_SNOOZE_MINUTES) ", ..." else ""
+    return lengths.joinToString(", ") { Strings.get(R.string.minutes_chip, it) } + tail + " " + Strings.get(R.string.minimum_1m)
 }

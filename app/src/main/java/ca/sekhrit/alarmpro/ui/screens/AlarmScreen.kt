@@ -117,6 +117,7 @@ import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.util.Locale
+import ca.sekhrit.alarmpro.util.Strings
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -192,7 +193,7 @@ fun AlarmScreen(
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
                 message = message,
-                actionLabel = "Undo",
+                actionLabel = Strings.get(R.string.undo),
                 duration = SnackbarDuration.Short
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -295,7 +296,7 @@ fun AlarmScreen(
     renameGroupId?.let { groupId ->
         AlertDialog(
             onDismissRequest = { renameGroupId = null },
-            title = { Text("Rename group") },
+            title = { Text(Strings.get(R.string.rename_group)) },
             text = {
                 OutlinedTextField(
                     value = renameGroupLabel,
@@ -312,12 +313,12 @@ fun AlarmScreen(
                     },
                     enabled = renameGroupLabel.isNotBlank()
                 ) {
-                    Text("Save")
+                    Text(Strings.get(R.string.save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { renameGroupId = null }) {
-                    Text("Cancel")
+                    Text(Strings.get(R.string.cancel))
                 }
             }
         )
@@ -326,7 +327,7 @@ fun AlarmScreen(
     if (showGroupDialog) {
         AlertDialog(
             onDismissRequest = { showGroupDialog = false },
-            title = { Text("Add to group") },
+            title = { Text(Strings.get(R.string.add_to_group)) },
             text = {
                 Column(
                     modifier = Modifier
@@ -337,7 +338,7 @@ fun AlarmScreen(
                 ) {
                     if (activeGroups.isNotEmpty()) {
                         Text(
-                            text = "Existing groups",
+                            text = Strings.get(R.string.existing_groups),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -360,7 +361,7 @@ fun AlarmScreen(
                         HorizontalDivider()
                     }
                     Text(
-                        text = "New group",
+                        text = Strings.get(R.string.new_group),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -369,7 +370,7 @@ fun AlarmScreen(
                         onValueChange = { groupDialogName = it },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Group name") }
+                        placeholder = { Text(Strings.get(R.string.group_name)) }
                     )
                 }
             },
@@ -382,12 +383,12 @@ fun AlarmScreen(
                     },
                     enabled = groupDialogName.isNotBlank() && selectedIds.isNotEmpty()
                 ) {
-                    Text("Create")
+                    Text(Strings.get(R.string.create))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showGroupDialog = false }) {
-                    Text("Cancel")
+                    Text(Strings.get(R.string.cancel))
                 }
             }
         )
@@ -396,11 +397,11 @@ fun AlarmScreen(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete alarms") },
+            title = { Text(Strings.get(R.string.delete_alarms)) },
             text = {
                 Text(
-                    if (selectedIds.size == 1) "Delete this alarm?"
-                    else "Delete ${selectedIds.size} alarms?"
+                    if (selectedIds.size == 1) Strings.get(R.string.delete_this_alarm)
+                    else Strings.get(R.string.delete_n_alarms, selectedIds.size)
                 )
             },
             confirmButton = {
@@ -412,12 +413,12 @@ fun AlarmScreen(
                         exitSelectionMode()
                     }
                 ) {
-                    Text("Delete")
+                    Text(Strings.get(R.string.delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text(Strings.get(R.string.cancel))
                 }
             }
         )
@@ -426,9 +427,9 @@ fun AlarmScreen(
     deleteGroupId?.let { groupId ->
         AlertDialog(
             onDismissRequest = { deleteGroupId = null },
-            title = { Text("Delete group") },
+            title = { Text(Strings.get(R.string.delete_group)) },
             text = {
-                Text("Delete \"$deleteGroupLabel\" and all alarms in this group?")
+                Text(Strings.get(R.string.delete_group_and_alarms, deleteGroupLabel))
             },
             confirmButton = {
                 TextButton(
@@ -438,12 +439,12 @@ fun AlarmScreen(
                         deleteGroupId = null
                     }
                 ) {
-                    Text("Delete")
+                    Text(Strings.get(R.string.delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleteGroupId = null }) {
-                    Text("Cancel")
+                    Text(Strings.get(R.string.cancel))
                 }
             }
         )
@@ -457,12 +458,12 @@ fun AlarmScreen(
                 TopAppBar(
                     title = {
                         ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(
-                            "${selectedIds.size} selected"
+                            Strings.get(R.string.n_selected, selectedIds.size)
                         )
                     },
                     navigationIcon = {
                         IconButton(onClick = { exitSelectionMode() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Exit selection")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.exit_selection))
                         }
                     },
                     actions = {
@@ -475,7 +476,7 @@ fun AlarmScreen(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = "Select all")
+                            Icon(Icons.Default.CheckCircle, contentDescription = Strings.get(R.string.select_all))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -486,7 +487,7 @@ fun AlarmScreen(
                 Column {
                     TopAppBar(
                         title = {
-                            ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle("Alarm Clock")
+                            ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(Strings.get(R.string.alarm_clock))
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = MaterialTheme.colorScheme.background
@@ -497,14 +498,14 @@ fun AlarmScreen(
                                     closeSearch()
                                     showSortMenu = true
                                 }) {
-                                    Icon(Icons.Default.Sort, contentDescription = "Sort alarms")
+                                    Icon(Icons.Default.Sort, contentDescription = Strings.get(R.string.sort_alarms))
                                 }
                                 DropdownMenu(
                                     expanded = showSortMenu,
                                     onDismissRequest = { showSortMenu = false }
                                 ) {
                                     DropdownMenuItem(
-                                        text = { Text("Next alarm") },
+                                        text = { Text(Strings.get(R.string.next_alarm)) },
                                         onClick = {
                                             viewModel.updateSettings(
                                                 settings.copy(defaultAlarmSortMode = AlarmSortMode.NEXT_TRIGGER)
@@ -518,7 +519,7 @@ fun AlarmScreen(
                                         }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Time of day") },
+                                        text = { Text(Strings.get(R.string.time_of_day)) },
                                         onClick = {
                                             viewModel.updateSettings(
                                                 settings.copy(defaultAlarmSortMode = AlarmSortMode.TIME_OF_DAY)
@@ -533,7 +534,7 @@ fun AlarmScreen(
                                     )
                                     HorizontalDivider()
                                     DropdownMenuItem(
-                                        text = { Text("Active alarms first") },
+                                        text = { Text(Strings.get(R.string.active_alarms_first)) },
                                         onClick = {
                                             viewModel.updateSettings(
                                                 settings.copy(activeAlarmsFirst = !settings.activeAlarmsFirst)
@@ -549,13 +550,13 @@ fun AlarmScreen(
                                 }
                             }
                             IconButton(onClick = { if (showSearch) closeSearch() else showSearch = true }) {
-                                Icon(Icons.Default.Search, contentDescription = "Search alarms")
+                                Icon(Icons.Default.Search, contentDescription = Strings.get(R.string.search_alarms))
                             }
                             IconButton(onClick = {
                                 closeSearch()
                                 onOpenSettings()
                             }) {
-                                Icon(Icons.Default.Settings, contentDescription = "Settings")
+                                Icon(Icons.Default.Settings, contentDescription = Strings.get(R.string.settings))
                             }
                         }
                     )
@@ -563,7 +564,7 @@ fun AlarmScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search alarms") },
+                            placeholder = { Text(Strings.get(R.string.search_alarms)) },
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -605,12 +606,12 @@ fun AlarmScreen(
                         val idsToArchive = selectedIds
                         archiveWithUndo(
                             alarmIds = idsToArchive,
-                            message = if (idsToArchive.size == 1) "Alarm archived" else "Archived ${idsToArchive.size} alarms"
+                            message = if (idsToArchive.size == 1) Strings.get(R.string.alarm_archived) else Strings.get(R.string.n_alarms_archived, idsToArchive.size)
                         )
                         exitSelectionMode()
                     },
                     onGroup = {
-                        groupDialogName = "groupLabel ${activeGroups.size + 1}"
+                        groupDialogName = Strings.get(R.string.default_group_name, activeGroups.size + 1)
                         showGroupDialog = true
                     }
                 )
@@ -623,7 +624,7 @@ fun AlarmScreen(
                     containerColor = ElectricCyan,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Icon(Icons.Default.AlarmAdd, contentDescription = "Add alarm")
+                    Icon(Icons.Default.AlarmAdd, contentDescription = Strings.get(R.string.add_alarm))
                 }
             }
         },
@@ -659,11 +660,11 @@ fun AlarmScreen(
                             modifier = Modifier.size(48.dp)
                         )
                         Text(
-                            text = "No alarms set",
+                            text = Strings.get(R.string.no_alarms_set),
                             style = MaterialTheme.typography.titleLarge
                         )
                         Text(
-                            text = "Create an alarm to get started.",
+                            text = Strings.get(R.string.create_an_alarm_to_get_started),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -680,11 +681,11 @@ fun AlarmScreen(
                             modifier = Modifier.size(48.dp)
                         )
                         Text(
-                            text = "No active alarms",
+                            text = Strings.get(R.string.no_active_alarms),
                             style = MaterialTheme.typography.titleLarge
                         )
                         Text(
-                            text = "Create an alarm or view your archived alarms.",
+                            text = Strings.get(R.string.create_an_alarm_or_view_your_archived_alar),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
@@ -702,7 +703,7 @@ fun AlarmScreen(
                         modifier = Modifier.padding(24.dp)
                     ) {
                         Text(
-                            text = "No matching alarms",
+                            text = Strings.get(R.string.no_matching_alarms),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (archivedAlarms.isNotEmpty()) {
@@ -712,7 +713,7 @@ fun AlarmScreen(
                                     onOpenArchive()
                                 }
                             ) {
-                                Text("View archived alarms")
+                                Text(Strings.get(R.string.view_archived_alarms))
                             }
                         }
                     }
@@ -746,8 +747,8 @@ fun AlarmScreen(
                 } else if (activeAlarms.isNotEmpty() && searchQuery.isBlank()) {
                     item(key = "no_active_alarm_header") {
                         NextAlarmHeader(
-                            timeLine = "No active alarms",
-                            countdownLine = "Turn on an alarm to schedule it",
+                            timeLine = Strings.get(R.string.no_active_alarms),
+                            countdownLine = Strings.get(R.string.turn_on_an_alarm_to_schedule_it),
                             showArchiveButton = !selectionMode && archivedAlarms.isNotEmpty(),
                             onOpenArchive = {
                                 closeSearch()
@@ -796,7 +797,7 @@ fun AlarmScreen(
                                 onArchiveGroup = {
                                     archiveWithUndo(
                                         alarmIds = groupAlarmIds,
-                                        message = "Archived \"${entry.group.label}\""
+                                        message = Strings.get(R.string.group_archived, entry.group.label)
                                     )
                                 },
                                 onDeleteGroup = {
@@ -891,7 +892,7 @@ fun AlarmScreen(
                                 onArchive = {
                                     archiveWithUndo(
                                         alarmIds = setOf(entry.alarm.id),
-                                        message = "Alarm archived"
+                                        message = Strings.get(R.string.alarm_archived)
                                     )
                                 },
                                 onDelete = { viewModel.deleteAlarm(entry.alarm) }
@@ -1000,7 +1001,7 @@ private fun GroupHeaderCard(
             IconButton(onClick = onToggleExpand) {
                 Icon(
                     imageVector = if (header.group.isCollapsed) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
-                    contentDescription = if (header.group.isCollapsed) "Expand group" else "Collapse group"
+                    contentDescription = if (header.group.isCollapsed) Strings.get(R.string.expand_group) else Strings.get(R.string.collapse_group)
                 )
             }
         }
@@ -1024,9 +1025,9 @@ private fun GroupHeaderCard(
             }
             Text(
                 text = buildString {
-                    append("${header.alarms.size} alarms")
-                    if (header.group.isCollapsed) append(" · collapsed")
-                    if (skipScheduled) append(" · skip scheduled")
+                    append(Strings.plural(R.plurals.alarms_count, header.alarms.size, header.alarms.size))
+                    if (header.group.isCollapsed) append(" · " + Strings.get(R.string.collapsed))
+                    if (skipScheduled) append(" · " + Strings.get(R.string.skip_scheduled))
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1046,11 +1047,11 @@ private fun GroupHeaderCard(
         if (!selectionMode) {
             Box {
                 IconButton(onClick = { showMenu = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Group options")
+                    Icon(Icons.Default.MoreVert, contentDescription = Strings.get(R.string.group_options))
                 }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                 DropdownMenuItem(
-                    text = { Text("Set repeating rules") },
+                    text = { Text(Strings.get(R.string.set_repeating_rules)) },
                     onClick = {
                         showMenu = false
                         onSetRepeat()
@@ -1058,7 +1059,7 @@ private fun GroupHeaderCard(
                     leadingIcon = { Icon(Icons.Default.Repeat, contentDescription = null) }
                 )
                 DropdownMenuItem(
-                    text = { Text(if (allSkipped && skipScheduled) "Cancel skip" else "Skip next time") },
+                    text = { Text(if (allSkipped && skipScheduled) Strings.get(R.string.cancel_skip) else Strings.get(R.string.skip_next_time)) },
                     onClick = {
                         showMenu = false
                         onSkipNext()
@@ -1066,21 +1067,21 @@ private fun GroupHeaderCard(
                     leadingIcon = { Icon(painterResource(R.drawable.ic_notification_skip), contentDescription = null) }
                 )
                 DropdownMenuItem(
-                    text = { Text("Rename group") },
+                    text = { Text(Strings.get(R.string.rename_group)) },
                     onClick = {
                         showMenu = false
                         onRename()
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Ungroup alarms") },
+                    text = { Text(Strings.get(R.string.ungroup_alarms)) },
                     onClick = {
                         showMenu = false
                         onUngroup()
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Archive group") },
+                    text = { Text(Strings.get(R.string.archive_group)) },
                     onClick = {
                         showMenu = false
                         onArchiveGroup()
@@ -1088,7 +1089,7 @@ private fun GroupHeaderCard(
                     leadingIcon = { Icon(Icons.Default.Archive, contentDescription = null) }
                 )
                 DropdownMenuItem(
-                    text = { Text("Delete group") },
+                    text = { Text(Strings.get(R.string.delete_group)) },
                     onClick = {
                         showMenu = false
                         onDeleteGroup()
@@ -1263,7 +1264,7 @@ private fun AlarmCard(
             if (skipScheduled) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Next occurrence skipped",
+                    text = Strings.get(R.string.next_occurrence_skipped),
                     style = MaterialTheme.typography.labelMedium,
                     color = WarmAmber
                 )
@@ -1284,7 +1285,7 @@ private fun AlarmCard(
                 IconButton(onClick = { showMenu = true }) {
                     Icon(
                         Icons.Default.MoreVert,
-                        contentDescription = "Alarm options",
+                        contentDescription = Strings.get(R.string.alarm_options),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -1293,7 +1294,7 @@ private fun AlarmCard(
                     onDismissRequest = { showMenu = false }
                 ) {
                 DropdownMenuItem(
-                    text = { Text("Copy") },
+                    text = { Text(Strings.get(R.string.copy)) },
                     onClick = {
                         showMenu = false
                         onCopy()
@@ -1303,7 +1304,7 @@ private fun AlarmCard(
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Preview") },
+                    text = { Text(Strings.get(R.string.preview)) },
                     onClick = {
                         showMenu = false
                         onPreview()
@@ -1315,7 +1316,7 @@ private fun AlarmCard(
                 val isSnoozed = alarm.snoozedUntilEpochMillis != null && alarm.snoozedUntilEpochMillis > System.currentTimeMillis()
                 if (isSnoozed) {
                     DropdownMenuItem(
-                        text = { Text("Cancel snooze") },
+                        text = { Text(Strings.get(R.string.cancel_snooze)) },
                         onClick = {
                             showMenu = false
                             onCancelSnooze()
@@ -1327,7 +1328,7 @@ private fun AlarmCard(
                 }
                 if (onRemoveFromGroup != null) {
                     DropdownMenuItem(
-                        text = { Text("Remove from group") },
+                        text = { Text(Strings.get(R.string.remove_from_group)) },
                         onClick = {
                             showMenu = false
                             onRemoveFromGroup()
@@ -1336,7 +1337,7 @@ private fun AlarmCard(
                 }
                 DropdownMenuItem(
                     text = {
-                        Text(if (skipScheduled) "Cancel skip" else "Skip next time")
+                        Text(if (skipScheduled) Strings.get(R.string.cancel_skip) else Strings.get(R.string.skip_next_time))
                     },
                     onClick = {
                         showMenu = false
@@ -1348,7 +1349,7 @@ private fun AlarmCard(
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Archive") },
+                    text = { Text(Strings.get(R.string.archive)) },
                     onClick = {
                         showMenu = false
                         onArchive()
@@ -1358,7 +1359,7 @@ private fun AlarmCard(
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Delete") },
+                    text = { Text(Strings.get(R.string.delete)) },
                     onClick = {
                         showMenu = false
                         onDelete()
@@ -1385,7 +1386,7 @@ private fun ArchivedAlarmsButton(
     ) {
         Icon(
             imageVector = Icons.Default.Archive,
-            contentDescription = "Archived",
+            contentDescription = Strings.get(R.string.archived),
             tint = ElectricCyan,
             modifier = Modifier.size(28.dp)
         )
@@ -1414,19 +1415,19 @@ private fun SelectionBottomBar(
             ) {
                 SelectionActionButton(
                     icon = { Icon(Icons.Default.Folder, contentDescription = null, tint = ElectricCyan) },
-                    label = "Group",
+                    label = Strings.get(R.string.group),
                     onClick = onGroup
                 )
                 SelectionActionButton(
                     icon = {
                         Icon(Icons.Default.Notifications, contentDescription = null, tint = ElectricCyan)
                     },
-                    label = "Enable",
+                    label = Strings.get(R.string.enable),
                     onClick = onEnable
                 )
                 SelectionActionButton(
                     icon = { Icon(Icons.Default.Close, contentDescription = null) },
-                    label = "Disable",
+                    label = Strings.get(R.string.disable),
                     onClick = onDisable
                 )
             }
@@ -1437,17 +1438,17 @@ private fun SelectionBottomBar(
             ) {
                 SelectionActionButton(
                     icon = { Icon(painterResource(R.drawable.ic_notification_skip), contentDescription = null) },
-                    label = "Skip",
+                    label = Strings.get(R.string.skip),
                     onClick = onSkipNext
                 )
                 SelectionActionButton(
                     icon = { Icon(Icons.Default.Archive, contentDescription = null, tint = ElectricCyan) },
-                    label = "Archive",
+                    label = Strings.get(R.string.archive),
                     onClick = onArchive
                 )
                 SelectionActionButton(
                     icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = WarmAmber) },
-                    label = "Delete",
+                    label = Strings.get(R.string.delete),
                     onClick = onDelete
                 )
             }

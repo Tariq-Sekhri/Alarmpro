@@ -86,6 +86,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import android.content.Intent
 import androidx.compose.runtime.LaunchedEffect
 import java.util.Locale
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 private data class StopwatchTab(
     val id: String,
@@ -101,7 +103,7 @@ fun StopwatchScreen(
     onSelectedStopwatchStateChanged: ((String, StopwatchUiState) -> Unit)? = null
 ) {
     var stopwatchTabs by remember {
-        mutableStateOf(listOf(StopwatchTab(id = "default", label = "Stopwatch 1")))
+        mutableStateOf(listOf(StopwatchTab(id = "default", label = Strings.get(R.string.stopwatch_numbered, 1))))
     }
     var selectedStopwatchId by remember { mutableStateOf("default") }
     val selectedViewModel = viewModel ?: composeViewModel<StopwatchViewModel>(key = selectedStopwatchId)
@@ -141,14 +143,14 @@ fun StopwatchScreen(
                 NotificationHelper.cancelStopwatchMarkNotification(context)
                 selectedViewModel.acknowledgeAlert()
             },
-            title = { Text("Stopwatch alert") },
-            text = { Text("Reached ${event.label}") },
+            title = { Text(Strings.get(R.string.stopwatch_alert)) },
+            text = { Text(Strings.get(R.string.reached, event.label)) },
             confirmButton = {
                 TextButton(onClick = {
                     NotificationHelper.cancelStopwatchMarkNotification(context)
                     selectedViewModel.acknowledgeAlert()
                 }) {
-                    Text("OK")
+                    Text(Strings.get(R.string.ok))
                 }
             }
         )
@@ -176,13 +178,13 @@ fun StopwatchScreen(
     renameStopwatchId?.let { id ->
         AlertDialog(
             onDismissRequest = { renameStopwatchId = null },
-            title = { Text("Rename stopwatch") },
+            title = { Text(Strings.get(R.string.rename_stopwatch)) },
             text = {
                 OutlinedTextField(
                     value = renameStopwatchLabel,
                     onValueChange = { renameStopwatchLabel = it },
                     singleLine = true,
-                    label = { Text("Name") }
+                    label = { Text(Strings.get(R.string.name)) }
                 )
             },
             confirmButton = {
@@ -196,12 +198,12 @@ fun StopwatchScreen(
                         renameStopwatchId = null
                     }
                 ) {
-                    Text("Save")
+                    Text(Strings.get(R.string.save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { renameStopwatchId = null }) {
-                    Text("Cancel")
+                    Text(Strings.get(R.string.cancel))
                 }
             }
         )
@@ -212,14 +214,14 @@ fun StopwatchScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle("Stopwatch")
+                    ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(Strings.get(R.string.stopwatch))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
                 actions = {
                     IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                        Icon(Icons.Default.Settings, contentDescription = Strings.get(R.string.settings))
                     }
                 }
             )
@@ -284,7 +286,7 @@ fun StopwatchScreen(
                                 ) {
                                     Icon(
                                         Icons.Default.Close,
-                                        contentDescription = "Remove ${tab.label}"
+                                        contentDescription = Strings.get(R.string.remove_x, tab.label)
                                     )
                                 }
                             } else {
@@ -300,12 +302,12 @@ fun StopwatchScreen(
                     val id = "stopwatch-$number"
                     stopwatchTabs = stopwatchTabs + StopwatchTab(
                         id = id,
-                        label = "Stopwatch $number"
+                        label = Strings.get(R.string.stopwatch_numbered, number)
                     )
                     selectedStopwatchId = id
                 }
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add stopwatch")
+                Icon(Icons.Default.Add, contentDescription = Strings.get(R.string.add_stopwatch))
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
@@ -322,7 +324,7 @@ fun StopwatchScreen(
             ) {
                 StopwatchTimeDisplay(state.elapsedMs)
                 Text(
-                    text = "Current Lap: ${TimeUtils.formatStopwatch(currentLapMs)}",
+                    text = Strings.get(R.string.current_lap, TimeUtils.formatStopwatch(currentLapMs)),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -343,7 +345,7 @@ fun StopwatchScreen(
                     ) {
                         Icon(
                             if (state.isRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (state.isRunning) "Pause" else "Start",
+                            contentDescription = if (state.isRunning) Strings.get(R.string.pause) else Strings.get(R.string.start),
                             modifier = Modifier.size(36.dp)
                         )
                     }
@@ -356,7 +358,7 @@ fun StopwatchScreen(
                     ) {
                         Icon(
                             Icons.Default.Refresh,
-                            contentDescription = "Reset",
+                            contentDescription = Strings.get(R.string.reset),
                             modifier = Modifier.size(36.dp)
                         )
                     }
@@ -370,7 +372,7 @@ fun StopwatchScreen(
                         .padding(top = 8.dp)
                         .height(40.dp)
                 ) {
-                    Text("LAP")
+                    Text(Strings.get(R.string.lap_2))
                 }
             }
         }
@@ -386,14 +388,14 @@ fun StopwatchScreen(
         ) {
             if (lapsExpanded) {
                 CollapsibleSection(
-                    title = "Laps",
+                    title = Strings.get(R.string.laps),
                     onToggle = { lapsExpanded = false },
                     collapseIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     modifier = Modifier.weight(1f)
                 ) {
             if (state.laps.isEmpty()) {
                 Text(
-                    text = "Tap LAP while running to record a split.",
+                    text = Strings.get(R.string.tap_lap_while_running_to_record_a_split),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -405,12 +407,12 @@ fun StopwatchScreen(
                 ) {
                     Spacer(modifier = Modifier.weight(0.14f))
                     Text(
-                        "Lap Time:",
+                        Strings.get(R.string.lap_time),
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.weight(0.54f)
                     )
                     Text(
-                        "Total Time:",
+                        Strings.get(R.string.total_time),
                         style = MaterialTheme.typography.labelLarge,
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(0.32f)
@@ -434,14 +436,14 @@ fun StopwatchScreen(
             } else {
                 CollapsedSectionToggle(
                     icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Expand laps",
+                    contentDescription = Strings.get(R.string.expand_laps),
                     onClick = { lapsExpanded = true }
                 )
             }
 
             if (alertsExpanded) {
                 CollapsibleSection(
-                    title = "Time alerts",
+                    title = Strings.get(R.string.time_alerts),
                     onToggle = { alertsExpanded = false },
                     collapseIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     modifier = Modifier.weight(1f)
@@ -451,13 +453,13 @@ fun StopwatchScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (state.marks.isEmpty()) "Tap a time to set an alert" else "Alerts use total stopwatch time",
+                    text = if (state.marks.isEmpty()) Strings.get(R.string.tap_a_time_to_set_an_alert) else Strings.get(R.string.alerts_use_total_stopwatch_time),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = { showPresetEditor = true }) {
-                    Text("Edit")
+                    Text(Strings.get(R.string.edit))
                 }
             }
             Row(
@@ -467,7 +469,7 @@ fun StopwatchScreen(
                 FilterChip(
                     selected = false,
                     onClick = { showCustomDialog = true },
-                    label = { Text("Custom") }
+                    label = { Text(Strings.get(R.string.custom)) }
                 )
                 markPresets.forEach { seconds ->
                     AlertPresetChip(
@@ -493,7 +495,7 @@ fun StopwatchScreen(
             } else {
                 CollapsedSectionToggle(
                     icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = "Expand time alerts",
+                    contentDescription = Strings.get(R.string.expand_time_alerts),
                     onClick = { alertsExpanded = true }
                 )
             }
@@ -517,12 +519,12 @@ private fun StopwatchTimeDisplay(elapsedMs: Long) {
         horizontalArrangement = Arrangement.Center
     ) {
         if (hours > 0) {
-            StopwatchTimeUnit("HOUR", "%02d".format(Locale.getDefault(), hours), unitColor)
+            StopwatchTimeUnit(Strings.get(R.string.hour), "%02d".format(Locale.getDefault(), hours), unitColor)
             StopwatchTimeSeparator()
         }
-        StopwatchTimeUnit("MIN", "%02d".format(Locale.getDefault(), minutes), unitColor)
+        StopwatchTimeUnit(Strings.get(R.string.min), "%02d".format(Locale.getDefault(), minutes), unitColor)
         StopwatchTimeSeparator()
-        StopwatchTimeUnit("SEC", "%02d".format(Locale.getDefault(), seconds), unitColor)
+        StopwatchTimeUnit(Strings.get(R.string.sec), "%02d".format(Locale.getDefault(), seconds), unitColor)
         Text(
             text = ".%02d".format(Locale.getDefault(), centiseconds),
             style = MaterialTheme.typography.displayMedium,
@@ -589,7 +591,7 @@ private fun CollapsibleSection(
             IconButton(onClick = onToggle) {
                 Icon(
                     imageVector = collapseIcon,
-                    contentDescription = "Collapse $title"
+                    contentDescription = Strings.get(R.string.collapse_x, title)
                 )
             }
         }
@@ -629,7 +631,7 @@ private fun CustomMarkDialog(
         ) {
             Column {
                 Text(
-                    text = "Alert Time:",
+                    text = Strings.get(R.string.alert_time),
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -695,13 +697,13 @@ private fun CustomMarkDialog(
                 ) {
                     Spacer(modifier = Modifier.weight(1f))
                     val buttonColors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-                    TextButton(onClick = onDismiss, colors = buttonColors) { Text("CANCEL") }
+                    TextButton(onClick = onDismiss, colors = buttonColors) { Text(Strings.get(R.string.cancel_2)) }
                     TextButton(
                         onClick = { onAdd(hours, minutes, seconds) },
                         enabled = hours > 0 || minutes > 0 || seconds > 0,
                         colors = buttonColors
                     ) {
-                        Text("ADD")
+                        Text(Strings.get(R.string.add))
                     }
                 }
             }
@@ -757,7 +759,7 @@ private fun SuggestedAlertPresetsDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    text = "Suggested time alerts",
+                    text = Strings.get(R.string.suggested_time_alerts),
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -828,11 +830,11 @@ private fun SuggestedAlertPresetsDialog(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    Text(if (editingPresetSeconds == null) "Add" else "Update")
+                    Text(if (editingPresetSeconds == null) Strings.get(R.string.add_2) else Strings.get(R.string.update))
                 }
 
                 Text(
-                    text = "Current suggestions",
+                    text = Strings.get(R.string.current_suggestions),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
@@ -860,13 +862,13 @@ private fun SuggestedAlertPresetsDialog(
                                 seconds = presetSeconds % 60
                                 editingPresetSeconds = presetSeconds
                             }) {
-                                Text("Edit")
+                                Text(Strings.get(R.string.edit))
                             }
                             TextButton(onClick = {
                                 onSave(presets.filterNot { it == presetSeconds })
                                 if (editingPresetSeconds == presetSeconds) clearPicker()
                             }) {
-                                Text("Delete")
+                                Text(Strings.get(R.string.delete))
                             }
                         }
                     }
@@ -882,10 +884,10 @@ private fun SuggestedAlertPresetsDialog(
                         onReset()
                         clearPicker()
                     }) {
-                        Text("Reset to default")
+                        Text(Strings.get(R.string.reset_to_default))
                     }
                     TextButton(onClick = onDismiss) {
-                        Text("Done")
+                        Text(Strings.get(R.string.done))
                     }
                 }
             }
@@ -910,22 +912,22 @@ private fun MarkRow(
         ) {
             Column {
                 Text(
-                    text = "Alert at ${mark.label}",
+                    text = Strings.get(R.string.alert_at, mark.label),
                     textDecoration = if (mark.triggered) TextDecoration.LineThrough else null,
                     color = if (mark.triggered) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = when {
-                        mark.triggered -> "Alerted"
-                        elapsedMs >= mark.targetMs -> "Due now"
-                        else -> "Pending"
+                        mark.triggered -> Strings.get(R.string.alerted)
+                        elapsedMs >= mark.targetMs -> Strings.get(R.string.due_now)
+                        else -> Strings.get(R.string.pending)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (reached) MaterialTheme.colorScheme.secondary else ElectricCyan
                 )
             }
             IconButton(onClick = onRemove) {
-                Icon(Icons.Default.Close, contentDescription = "Remove alert")
+                Icon(Icons.Default.Close, contentDescription = Strings.get(R.string.remove_alert))
             }
         }
     }

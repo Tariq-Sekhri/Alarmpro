@@ -4,13 +4,18 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import androidx.annotation.StringRes
+import ca.sekhrit.alarmpro.R
+import ca.sekhrit.alarmpro.util.Strings
 
-enum class TimerSpeechFormat(val label: String) {
-    OFF("Off"),
-    TIME("Time"),
-    LABEL("Label"),
-    TIME_AND_LABEL("Time and label"),
-    CUSTOM("Custom template");
+enum class TimerSpeechFormat(@StringRes private val labelRes: Int) {
+    OFF(R.string.off),
+    TIME(R.string.time),
+    LABEL(R.string.label),
+    TIME_AND_LABEL(R.string.time_and_label),
+    CUSTOM(R.string.custom_template);
+
+    val label: String get() = Strings.get(labelRes)
 
     companion object {
         fun fromStored(value: String?): TimerSpeechFormat {
@@ -44,10 +49,12 @@ fun timerSpeechText(
     }
 }
 
-enum class AlarmElapsedSpeechTiming(val label: String) {
-    AFTER_EACH_SNOOZE("After each snooze"),
-    ALWAYS("Always"),
-    NEVER("Never")
+enum class AlarmElapsedSpeechTiming(@StringRes private val labelRes: Int) {
+    AFTER_EACH_SNOOZE(R.string.after_each_snooze),
+    ALWAYS(R.string.always),
+    NEVER(R.string.never);
+
+    val label: String get() = Strings.get(labelRes)
 }
 
 fun alarmSpeechText(
@@ -107,23 +114,47 @@ fun formatDurationForSpeech(totalSeconds: Int): String {
     val minutes = (totalSeconds % 3600) / 60
     val seconds = totalSeconds % 60
     return when {
-        hours > 0 && minutes > 0 -> "$hours ${unit("hour", hours)} and $minutes ${unit("minute", minutes)}"
-        hours > 0 -> "$hours ${unit("hour", hours)}"
-        minutes > 0 -> "$minutes ${unit("minute", minutes)}"
-        else -> "$seconds ${unit("second", seconds)}"
+        hours > 0 && minutes > 0 -> Strings.get(
+            R.string.list_and,
+            Strings.plural(R.plurals.unit_hours, hours, hours),
+            Strings.plural(R.plurals.unit_minutes, minutes, minutes)
+        )
+        hours > 0 -> Strings.plural(R.plurals.unit_hours, hours, hours)
+        minutes > 0 -> Strings.plural(R.plurals.unit_minutes, minutes, minutes)
+        else -> Strings.plural(R.plurals.unit_seconds, seconds, seconds)
     }
 }
 
 fun upcomingAlarmLeadLabel(minutes: Int): String {
     return when (minutes) {
-        0 -> "Off"
-        15 -> "15 minutes before"
-        30 -> "30 minutes before"
-        60 -> "1 hour before"
-        else -> "$minutes minutes before"
+        0 -> Strings.get(R.string.off)
+        15 -> Strings.get(R.string.s_15_minutes_before)
+        30 -> Strings.get(R.string.s_30_minutes_before)
+        60 -> Strings.get(R.string.s_1_hour_before)
+        else -> Strings.get(R.string.n_minutes_before, minutes)
     }
 }
 
-private fun unit(name: String, count: Int): String {
-    return if (count == 1) name else "${name}s"
+fun defaultTimerSpeechTemplate(): String = Strings.get(R.string.default_timer_speech_template)
+
+fun defaultAlarmSpeechWithLabel(): String = Strings.get(R.string.default_alarm_speech_with_label)
+
+fun defaultAlarmSpeechWithoutLabel(): String = Strings.get(R.string.default_alarm_speech_without_label)
+
+fun defaultAlarmElapsedSpeechTemplate(): String = Strings.get(R.string.default_alarm_elapsed_speech_template)
+
+/**
+ * Picks the speech text to use. A missing value, or one that still equals the English default,
+ * was never customized and therefore follows the current language. Blank values fall back to
+ * the default unless [allowBlank] is set (an empty "no label" text means "use the other text").
+ */
+fun resolveSpeechTemplate(
+    stored: String?,
+    englishDefault: String,
+    localizedDefault: String,
+    allowBlank: Boolean = false
+): String {
+    if (stored == null || stored == englishDefault) return localizedDefault
+    if (stored.isBlank() && !allowBlank) return localizedDefault
+    return stored
 }

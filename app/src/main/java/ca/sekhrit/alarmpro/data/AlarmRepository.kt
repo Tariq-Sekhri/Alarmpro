@@ -5,9 +5,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalTime
+import ca.sekhrit.alarmpro.util.Storage
 
 class AlarmRepository(context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = Storage.prefs(context, PREFS_NAME)
 
     fun loadAlarms(): List<Alarm> {
         val raw = prefs.getString(KEY_ALARMS, null) ?: return emptyList()
@@ -38,6 +39,7 @@ class AlarmRepository(context: Context) {
                     put("wakeCheckDelayMinutes", alarm.wakeCheckDelayMinutes)
                     put("wakeCheckResponseMinutes", alarm.wakeCheckResponseMinutes)
                     put("snoozedUntilEpochMillis", alarm.snoozedUntilEpochMillis ?: -1L)
+                    put("snoozeCount", alarm.snoozeCount)
                     put("skipUntilEpochDay", alarm.skipUntilEpochDay ?: -1)
                     put("soundUri", alarm.soundUri.orEmpty())
                     put("groupId", alarm.groupId.orEmpty())
@@ -73,6 +75,7 @@ class AlarmRepository(context: Context) {
                         wakeCheckDelayMinutes = item.optInt("wakeCheckDelayMinutes", 10).coerceAtLeast(1),
                         wakeCheckResponseMinutes = item.optInt("wakeCheckResponseMinutes", 5).coerceAtLeast(1),
                         snoozedUntilEpochMillis = item.optLong("snoozedUntilEpochMillis", -1L).let { if (it < 0L) null else it },
+                        snoozeCount = item.optInt("snoozeCount", 0).coerceAtLeast(0),
                         skipUntilEpochDay = item.optLong("skipUntilEpochDay", -1).let { if (it < 0) null else it },
                         soundUri = item.optString("soundUri", "").ifBlank { null },
                         groupId = item.optString("groupId", "").ifBlank { null },

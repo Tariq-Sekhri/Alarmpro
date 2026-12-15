@@ -42,6 +42,8 @@ import ca.sekhrit.alarmpro.ui.components.SettingsSwitchRow
 import ca.sekhrit.alarmpro.ui.components.SettingsValueRow
 import ca.sekhrit.alarmpro.viewmodel.AlarmViewModel
 import ca.sekhrit.alarmpro.viewmodel.StopwatchViewModel
+import ca.sekhrit.alarmpro.util.Strings
+import ca.sekhrit.alarmpro.R
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -79,9 +81,9 @@ fun GeneralSettingsScreen(
             coroutineScope.launch {
                 val success = BackupRestore.exportData(context, uri)
                 if (success) {
-                    Toast.makeText(context, "Export successful", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, Strings.get(R.string.export_successful), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(context, "Export failed", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, Strings.get(R.string.export_failed), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -97,9 +99,9 @@ fun GeneralSettingsScreen(
                     viewModel.refreshFromStorage()
                     TimerViewModel.instance()?.syncFromStorage()
                     StopwatchViewModel.syncAllFromStorage()
-                    Toast.makeText(context, "Import successful", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, Strings.get(R.string.import_successful), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(context, "Import failed", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, Strings.get(R.string.import_failed), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -107,7 +109,7 @@ fun GeneralSettingsScreen(
 
     if (showSpeechRateDialog) {
         SettingsOptionDialog(
-            title = "Speech rate",
+            title = Strings.get(R.string.speech_rate),
             options = speechRateOptions,
             selectedIndex = speechRateSelectedIndex,
             onDismiss = { showSpeechRateDialog = false },
@@ -122,7 +124,7 @@ fun GeneralSettingsScreen(
 
     if (showUpcomingDialog) {
         SettingsOptionDialog(
-            title = "Upcoming alarm notification",
+            title = Strings.get(R.string.upcoming_alarm_notification),
             options = upcomingOptionLabels,
             selectedIndex = upcomingSelectedIndex,
             onDismiss = { showUpcomingDialog = false },
@@ -137,7 +139,7 @@ fun GeneralSettingsScreen(
 
     if (showTimePickerStyleDialog) {
         SettingsOptionDialog(
-            title = "Time picker style",
+            title = Strings.get(R.string.time_picker_style),
             options = timePickerOptions,
             selectedIndex = timePickerSelectedIndex,
             onDismiss = { showTimePickerStyleDialog = false },
@@ -152,7 +154,7 @@ fun GeneralSettingsScreen(
 
     if (showAlarmSortDialog) {
         SettingsOptionDialog(
-            title = "Default alarm sorting",
+            title = Strings.get(R.string.default_alarm_sorting),
             options = alarmSortOptions,
             selectedIndex = alarmSortSelectedIndex,
             onDismiss = { showAlarmSortDialog = false },
@@ -170,14 +172,14 @@ fun GeneralSettingsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle("General Settings")
+                    ca.sekhrit.alarmpro.ui.components.AutoSizingTopAppBarTitle(Strings.get(R.string.general_settings))
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Strings.get(R.string.back))
                     }
                 }
             )
@@ -189,73 +191,73 @@ fun GeneralSettingsScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
         ) {
-            SettingsCategoryHeader("Display")
+            SettingsCategoryHeader(Strings.get(R.string.display))
             SettingsSwitchRow(
-                title = "Larger buttons",
-                subtitle = "Make buttons and switches 50% bigger for easier tapping",
+                title = Strings.get(R.string.larger_buttons),
+                subtitle = Strings.get(R.string.make_buttons_and_switches_50_bigger_for_ea),
                 checked = settings.largerButtons,
                 onCheckedChange = { viewModel.updateSettings(settings.copy(largerButtons = it)) }
             )
             SettingsSwitchRow(
-                title = "Remember last tab",
-                subtitle = "Reopen the last used Alarm, Timer, Stopwatch or Clock tab",
+                title = Strings.get(R.string.remember_last_tab),
+                subtitle = Strings.get(R.string.reopen_the_last_used_alarm_timer_stopwatch),
                 checked = settings.rememberLastTab,
                 onCheckedChange = { viewModel.updateSettings(settings.copy(rememberLastTab = it)) }
             )
             SettingsSwitchRow(
-                title = "Military time",
-                subtitle = "Use 24-hour time, for example 18:30",
+                title = Strings.get(R.string.military_time),
+                subtitle = Strings.get(R.string.use_24_hour_time_for_example_18_30),
                 checked = settings.use24HourFormat,
                 onCheckedChange = {
                     viewModel.updateSettings(settings.copy(use24HourFormat = it))
                 }
             )
             SettingsValueRow(
-                title = "Time picker style",
+                title = Strings.get(R.string.time_picker_style),
                 value = settings.timePickerStyle.label,
                 onClick = { showTimePickerStyleDialog = true }
             )
 
-            SettingsCategoryHeader("Speech Settings")
+            SettingsCategoryHeader(Strings.get(R.string.speech_settings))
             SettingsValueRow(
-                title = "Alarm speech format",
-                value = "Customize speech text",
+                title = Strings.get(R.string.alarm_speech_format),
+                value = Strings.get(R.string.customize_speech_text),
                 onClick = onOpenAlarmSpeechFormat
             )
             SettingsValueRow(
-                title = "Speech rate",
+                title = Strings.get(R.string.speech_rate),
                 value = settings.speechRate.label,
                 onClick = { showSpeechRateDialog = true }
             )
 
-            SettingsCategoryHeader("Misc Settings")
+            SettingsCategoryHeader(Strings.get(R.string.misc_settings))
             SettingsSwitchRow(
-                title = "Silent notifications",
-                subtitle = "Send notifications silently (without sound/vibration)",
+                title = Strings.get(R.string.silent_notifications),
+                subtitle = Strings.get(R.string.send_notifications_silently_without_sound),
                 checked = settings.silentNotifications,
                 onCheckedChange = {
                     viewModel.updateSettings(settings.copy(silentNotifications = it))
                 }
             )
             SettingsValueRow(
-                title = "Default alarm sorting",
+                title = Strings.get(R.string.default_alarm_sorting),
                 value = settings.defaultAlarmSortMode.label,
                 onClick = { showAlarmSortDialog = true }
             )
             SettingsValueRow(
-                title = "Upcoming alarm notification",
+                title = Strings.get(R.string.upcoming_alarm_notification),
                 value = upcomingAlarmLeadLabel(settings.upcomingAlarmLeadMinutes),
                 onClick = { showUpcomingDialog = true }
             )
 
-            SettingsCategoryHeader("Backup & Restore")
+            SettingsCategoryHeader(Strings.get(R.string.backup_and_restore))
             SettingsValueRow(
-                title = "Export",
+                title = Strings.get(R.string.export_action),
                 value = "",
                 onClick = { exportLauncher.launch("alarmpro_backup.json") }
             )
             SettingsValueRow(
-                title = "Import",
+                title = Strings.get(R.string.import_action),
                 value = "",
                 onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) }
             )
