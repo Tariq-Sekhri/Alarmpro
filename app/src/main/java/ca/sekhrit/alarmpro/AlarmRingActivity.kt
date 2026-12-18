@@ -78,6 +78,8 @@ class AlarmRingActivity : ComponentActivity() {
     private var shakeAction = "none"
     private var sensorManager: SensorManager? = null
     private var lastShake = 0L
+    private var currentAlarmId: String = ""
+    private var ringingReceiverRegistered = false
     private val shakeListener = object : SensorEventListener {
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         override fun onSensorChanged(event: SensorEvent) {
@@ -96,7 +98,11 @@ class AlarmRingActivity : ComponentActivity() {
     }
     private val ringingStoppedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == ACTION_RINGING_STOPPED) finish()
+            if (intent?.action != ACTION_RINGING_STOPPED) return
+            val stoppedAlarmId = intent.getStringExtra(EXTRA_ALARM_ID)
+            if (stoppedAlarmId == null || stoppedAlarmId == currentAlarmId) {
+                finish()
+            }
         }
     }
 
@@ -129,6 +135,8 @@ class AlarmRingActivity : ComponentActivity() {
 
         val ringType = intent.getStringExtra(EXTRA_RING_TYPE) ?: TYPE_ALARM
         val alarmId = intent.getStringExtra(EXTRA_ALARM_ID).orEmpty()
+        currentAlarmId = alarmId
+        val silent = intent.getBooleanExtra(EXTRA_SILENT, false)
         val timerId = intent.getStringExtra(EXTRA_TIMER_ID).orEmpty()
         val assistantTimerPresetId = intent.getStringExtra(EXTRA_ASSISTANT_TIMER_PRESET_ID)
         val hour = intent.getIntExtra(EXTRA_HOUR, 7)
@@ -152,10 +160,18 @@ class AlarmRingActivity : ComponentActivity() {
             return
         }
 
+        ContextCompat.registerReceiver(
+            this,
+            ringingStoppedReceiver,
+            IntentFilter(ACTION_RINGING_STOPPED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        ringingReceiverRegistered = true
+
         // Alarm/timer effects live in AlarmRingingService so they remain reliable
         // when Android displays only a heads-up notification. Preview audio is
         // intentionally activity-owned.
-        if (ringType == TYPE_PREVIEW) {
+        if (ringType == TYPE_PREVIEW && !silent) {
             val previewUri =
                 intent.getStringExtra(EXTRA_SOUND_URI)?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
                     ?: AlarmSoundUtils.resolvePlaybackUri(this, null, settings)
@@ -219,7 +235,10 @@ class AlarmRingActivity : ComponentActivity() {
         dismissCallback = {
                         stopEffects()
                         when (ringType) {
-                            TYPE_ALARM -> AlarmActions.dismiss(this@AlarmRingActivity, alarmId)
+                            TYPE_ALARM -> {
+                                AlarmActions.dismiss(this@AlarmRingActivity, alarmId)
+                                AlarmRingingService.stopAlarm(this@AlarmRingActivity, alarmId)
+                            }
                             TYPE_PREVIEW -> Unit
                             else -> {
                                 if (timerId.isNotBlank()) {
@@ -234,9 +253,9 @@ class AlarmRingActivity : ComponentActivity() {
                                     ca.sekhrit.alarmpro.data.TimerPresetRepository(this@AlarmRingActivity)
                                         .removePreset(assistantTimerPresetId)
                                 }
+                                AlarmRingingService.stop(this@AlarmRingActivity)
                             }
                         }
-                        AlarmRingingService.stop(this@AlarmRingActivity)
                         finish()
                     }
     }
@@ -249,12 +268,6 @@ class AlarmRingActivity : ComponentActivity() {
                 sensorManager?.registerListener(shakeListener, it, SensorManager.SENSOR_DELAY_NORMAL)
             }
         }
-        ContextCompat.registerReceiver(
-            this,
-            ringingStoppedReceiver,
-            IntentFilter(ACTION_RINGING_STOPPED),
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -265,7 +278,6 @@ class AlarmRingActivity : ComponentActivity() {
 
     override fun onStop() {
         sensorManager?.unregisterListener(shakeListener)
-        unregisterReceiver(ringingStoppedReceiver)
         super.onStop()
     }
 
@@ -292,6 +304,10 @@ class AlarmRingActivity : ComponentActivity() {
 
     override fun onDestroy() {
         sensorManager?.unregisterListener(shakeListener)
+        if (ringingReceiverRegistered) {
+            unregisterReceiver(ringingStoppedReceiver)
+            ringingReceiverRegistered = false
+        }
         stopEffects()
         super.onDestroy()
     }
@@ -303,6 +319,7 @@ class AlarmRingActivity : ComponentActivity() {
         const val EXTRA_MINUTE = "MINUTE"
         const val EXTRA_LABEL = "LABEL"
         const val EXTRA_VIBRATE = "VIBRATE"
+        const val EXTRA_SILENT = "SILENT"
         const val EXTRA_READ_LABEL_ALOUD = "READ_LABEL_ALOUD"
         const val EXTRA_SNOOZE_ALLOWED = "SNOOZE_ALLOWED"
         const val EXTRA_SNOOZE_MINUTES = "SNOOZE_MINUTES"
@@ -317,9 +334,11 @@ class AlarmRingActivity : ComponentActivity() {
         private const val ACTION_RINGING_STOPPED =
             "ca.sekhrit.alarmpro.action.RINGING_STOPPED"
 
-        fun notifyRingingStopped(context: Context) {
+        fun notifyRingingStopped(context: Context, alarmId: String? = null) {
             context.sendBroadcast(
-                Intent(ACTION_RINGING_STOPPED).setPackage(context.packageName)
+                Intent(ACTION_RINGING_STOPPED).setPackage(context.packageName).apply {
+                    alarmId?.let { putExtra(EXTRA_ALARM_ID, it) }
+                }
             )
         }
     }

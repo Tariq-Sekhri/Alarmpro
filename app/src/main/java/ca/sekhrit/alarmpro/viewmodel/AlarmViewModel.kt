@@ -212,7 +212,11 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
         groupId: String? = null,
 
-        soundUri: String? = null
+        soundUri: String? = null,
+
+        silent: Boolean = false,
+
+        autoOffMinutes: Int? = null
 
     ) {
 
@@ -225,6 +229,10 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
             repeat = repeat,
 
             vibrate = vibrate,
+
+            silent = silent,
+
+            autoOffMinutes = autoOffMinutes?.coerceAtLeast(1),
 
             readLabelAloud = readLabelAloud,
 

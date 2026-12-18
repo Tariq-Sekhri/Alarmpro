@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.AlarmAdd
 import androidx.compose.material.icons.filled.AlarmOff
 import android.content.Intent
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -101,6 +102,7 @@ import ca.sekhrit.alarmpro.ui.components.TextButton
 import ca.sekhrit.alarmpro.data.Alarm
 import ca.sekhrit.alarmpro.ui.components.GroupRepeatDialog
 import ca.sekhrit.alarmpro.data.AlarmSortMode
+import ca.sekhrit.alarmpro.data.effectiveAutoOffMinutes
 import ca.sekhrit.alarmpro.data.isSnoozeAllowed
 import ca.sekhrit.alarmpro.data.resolveSnoozeMinutes
 import ca.sekhrit.alarmpro.util.AlarmGrouping
@@ -224,7 +226,8 @@ fun AlarmScreen(
                     TimeUtils.formatTime(alarm.time, settings.use24HourFormat)
                         .contains(searchQuery, ignoreCase = true) ||
                     RepeatCalculator.alarmCardRepeatLine(alarm, now, settings.use24HourFormat)
-                        .contains(searchQuery, ignoreCase = true)
+                        .contains(searchQuery, ignoreCase = true) ||
+                    (alarm.silent && "silent".contains(searchQuery, ignoreCase = true))
             }
         }
     }
@@ -867,6 +870,7 @@ fun AlarmScreen(
                                                 displayLabel.ifBlank { entry.alarm.label }
                                             )
                                             putExtra(AlarmRingActivity.EXTRA_VIBRATE, entry.alarm.vibrate)
+                                            putExtra(AlarmRingActivity.EXTRA_SILENT, entry.alarm.silent)
                                             putExtra(AlarmRingActivity.EXTRA_READ_LABEL_ALOUD, entry.alarm.readLabelAloud)
                                             putExtra(
                                                 AlarmRingActivity.EXTRA_SNOOZE_ALLOWED,
@@ -1260,6 +1264,18 @@ private fun AlarmCard(
                 )
             }
 
+            if (alarm.silent) {
+                Spacer(modifier = Modifier.height(4.dp))
+                SilentAlarmBadge(
+                    alarm = alarm,
+                    tint = if (alarm.isEnabled) {
+                        ElectricCyan
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+
             if (skipScheduled) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -1370,6 +1386,30 @@ private fun AlarmCard(
             }
         }
         }
+    }
+}
+
+@Composable
+internal fun SilentAlarmBadge(
+    alarm: Alarm,
+    tint: androidx.compose.ui.graphics.Color
+) {
+    val autoOff = alarm.effectiveAutoOffMinutes()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Bedtime,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(14.dp)
+        )
+        Text(
+            text = if (autoOff != null) "Silent · ${autoOff}m auto-off" else "Silent",
+            style = MaterialTheme.typography.labelMedium,
+            color = tint
+        )
     }
 }
 

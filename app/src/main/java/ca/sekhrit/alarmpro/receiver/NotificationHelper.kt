@@ -35,6 +35,7 @@ object NotificationHelper {
     // v3 restores high-importance delivery for existing installs whose older
     // channel state can no longer be raised programmatically.
     private const val ALARM_CHANNEL = "alarm_channel_v3"
+    private const val SILENT_ALARM_CHANNEL = "silent_alarm_channel_v1"
     private const val WAKE_CHECK_CHANNEL = "wake_check_channel_v1"
     private const val UPCOMING_CHANNEL = "upcoming_alarm_channel"
     // v4 also restores full-screen eligibility on upgraded physical devices.
@@ -65,11 +66,16 @@ object NotificationHelper {
         minute: Int,
         label: String,
         snoozeAllowed: Boolean,
-        snoozeMinutes: Int
+        snoozeMinutes: Int,
+        silent: Boolean = false
     ): Notification {
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        ensureAlarmChannel(notificationManager)
+        if (silent) {
+            ensureSilentAlarmChannel(notificationManager)
+        } else {
+            ensureAlarmChannel(notificationManager)
+        }
 
         val ringIntent = Intent(context, AlarmRingActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
@@ -81,6 +87,7 @@ object NotificationHelper {
             putExtra(AlarmRingActivity.EXTRA_LABEL, label)
             putExtra(AlarmRingActivity.EXTRA_SNOOZE_ALLOWED, snoozeAllowed)
             putExtra(AlarmRingActivity.EXTRA_SNOOZE_MINUTES, snoozeMinutes)
+            putExtra(AlarmRingActivity.EXTRA_SILENT, silent)
         }
         val ringPendingIntent = ringingActivityPendingIntent(
             context = context,
@@ -115,8 +122,10 @@ object NotificationHelper {
             java.time.LocalTime.of(hour, minute),
             settings.use24HourFormat
         ).replace(" ", "").lowercase()
-        val title = "${if (label.isBlank()) "Alarm" else label} - $timeText"
-        val builder = NotificationCompat.Builder(context, ALARM_CHANNEL)
+        val defaultTitle = if (silent) "Silent alarm" else "Alarm"
+        val title = "${if (label.isBlank()) defaultTitle else label} - $timeText"
+        val channelId = if (silent) SILENT_ALARM_CHANNEL else ALARM_CHANNEL
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
             .setContentText("Tap to open")
@@ -152,7 +161,8 @@ object NotificationHelper {
         minute: Int,
         label: String,
         snoozeAllowed: Boolean,
-        snoozeMinutes: Int
+        snoozeMinutes: Int,
+        silent: Boolean = false
     ) {
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -160,7 +170,7 @@ object NotificationHelper {
             context,
             notificationManager,
             alarmNotificationId(alarmId),
-            buildAlarmNotification(context, alarmId, hour, minute, label, snoozeAllowed, snoozeMinutes)
+            buildAlarmNotification(context, alarmId, hour, minute, label, snoozeAllowed, snoozeMinutes, silent = silent)
         )
     }
 
@@ -830,6 +840,21 @@ object NotificationHelper {
         ).apply {
             description = "Alarm notifications"
             enableVibration(true)
+            setSound(null, null)
+            setBypassDnd(true)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        }
+        notificationManager.createNotificationChannel(channel)
+    }
+
+    private fun ensureSilentAlarmChannel(notificationManager: NotificationManager) {
+        val channel = NotificationChannel(
+            SILENT_ALARM_CHANNEL,
+            "Silent alarms",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Silent alarms that wake the screen without sound or vibration"
+            enableVibration(false)
             setSound(null, null)
             setBypassDnd(true)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC

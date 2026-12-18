@@ -30,6 +30,8 @@ class AlarmRepository(context: Context) {
                     put("label", alarm.label)
                     put("enabled", alarm.isEnabled)
                     put("vibrate", alarm.vibrate)
+                    put("silent", alarm.silent)
+                    put("autoOffMinutes", alarm.autoOffMinutes ?: -1)
                     put("readLabelAloud", alarm.readLabelAloud)
                     put("snoozeEnabled", alarm.snoozeEnabled)
                     put("snoozeMinutes", alarm.snoozeMinutes ?: -1)
@@ -65,6 +67,8 @@ class AlarmRepository(context: Context) {
             isEnabled = item.optBoolean("enabled", true),
             repeat = repeat,
                         vibrate = item.optBoolean("vibrate", true),
+                        silent = item.optBoolean("silent", false),
+                        autoOffMinutes = item.optInt("autoOffMinutes", -1).let { if (it <= 0) null else it },
                         readLabelAloud = item.optBoolean("readLabelAloud", false),
                         snoozeEnabled = item.optBoolean("snoozeEnabled", true),
                         snoozeMinutes = item.optInt("snoozeMinutes", -1).let { if (it < 0) null else it },

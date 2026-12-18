@@ -56,11 +56,16 @@ data class AppSettings(
 ) {
 }
 
+const val DEFAULT_SILENT_AUTO_OFF_MINUTES = 5
+
 fun Alarm.resolveSnoozeMinutes(settings: AppSettings): Int =
     snoozeMinutes ?: settings.defaultSnoozeMinutes
 
 fun Alarm.isSnoozeAllowed(settings: AppSettings): Boolean =
-    snoozeEnabled && settings.defaultSnoozeEnabled
+    !silent && snoozeEnabled && settings.defaultSnoozeEnabled
+
+fun Alarm.effectiveAutoOffMinutes(): Int? =
+    autoOffMinutes?.takeIf { it > 0 } ?: if (silent) DEFAULT_SILENT_AUTO_OFF_MINUTES else null
 
 fun Alarm.shouldDeleteOnDismiss(): Boolean =
     repeat.type == RepeatType.ONCE && deleteAfterDismiss

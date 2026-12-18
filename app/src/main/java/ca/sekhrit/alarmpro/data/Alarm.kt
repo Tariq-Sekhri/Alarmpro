@@ -10,6 +10,8 @@ data class Alarm(
     val isEnabled: Boolean = true,
     val repeat: RepeatSchedule = RepeatSchedule(),
     val vibrate: Boolean = true,
+    val silent: Boolean = false,
+    val autoOffMinutes: Int? = null,
     val readLabelAloud: Boolean = false,
     val snoozeEnabled: Boolean = true,
     val snoozeMinutes: Int? = null,

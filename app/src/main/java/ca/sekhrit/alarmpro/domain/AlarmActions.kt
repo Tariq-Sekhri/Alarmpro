@@ -65,8 +65,9 @@ object AlarmActions {
         }
 
         scheduler.cancelSnooze(alarmId)
+        scheduler.cancelAutoOff(alarmId)
 
-        if (startWakeCheck && alarm.wakeCheckEnabled) {
+        if (startWakeCheck && alarm.wakeCheckEnabled && !alarm.silent) {
             scheduler.cancelRegular(alarmId)
             WakeCheckScheduler(context).scheduleCheck(alarm)
             if (alarm.repeat.type != RepeatType.ONCE) scheduler.schedule(alarm)
@@ -137,11 +138,13 @@ object AlarmActions {
             return
         }
         val snoozeMinutes = alarm.resolveSnoozeMinutes(settings)
-        AlarmScheduler(context).cancelRegular(alarmId)
+        val scheduler = AlarmScheduler(context)
+        scheduler.cancelAutoOff(alarmId)
+        scheduler.cancelRegular(alarmId)
         val targetMillis = System.currentTimeMillis() + snoozeMinutes * 60_000L
         val updated = alarm.copy(snoozedUntilEpochMillis = targetMillis)
         repository.saveAlarms(repository.loadAlarms().map { if (it.id == alarmId) updated else it })
-        AlarmScheduler(context).scheduleSnooze(alarm, snoozeMinutes)
+        scheduler.scheduleSnooze(alarm, snoozeMinutes)
         NotificationHelper.cancelAlarmNotification(context, alarmId)
         NotificationHelper.cancelUpcomingNotification(context, alarmId)
     }

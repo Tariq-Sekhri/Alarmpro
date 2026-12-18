@@ -70,6 +70,8 @@ class AlarmRingingService : Service() {
         val snoozeMinutes =
             intent.getIntExtra(AlarmRingActivity.EXTRA_SNOOZE_MINUTES, 10)
         val isSnooze = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_SNOOZE, false)
+        val silent = intent.getBooleanExtra(AlarmRingActivity.EXTRA_SILENT, false)
+        activeAlarmId = alarmId
 
         val notification = NotificationHelper.buildAlarmNotification(
             context = this,
@@ -78,9 +80,11 @@ class AlarmRingingService : Service() {
             minute = minute,
             label = label,
             snoozeAllowed = snoozeAllowed,
-            snoozeMinutes = snoozeMinutes
+            snoozeMinutes = snoozeMinutes,
+            silent = silent
         )
         startForeground(NotificationHelper.alarmNotificationId(alarmId), notification)
+        if (silent) return
         acquireWakeLock()
         startAlarmSound(
             intent.getStringExtra(AlarmRingActivity.EXTRA_SOUND_URI)
@@ -133,6 +137,7 @@ class AlarmRingingService : Service() {
         val totalSeconds =
             intent.getIntExtra(AlarmRingActivity.EXTRA_TIMER_TOTAL_SECONDS, 0)
         val assistantPresetId = intent.getStringExtra(AlarmRingActivity.EXTRA_ASSISTANT_TIMER_PRESET_ID)
+        activeAlarmId = null
 
         val notification = NotificationHelper.buildTimerNotification(
             context = this,
@@ -225,6 +230,7 @@ class AlarmRingingService : Service() {
     }
 
     private fun stopEffects() {
+        activeAlarmId = null
         mediaPlayer?.runCatching { stop() }
         mediaPlayer?.release()
         mediaPlayer = null
@@ -246,6 +252,8 @@ class AlarmRingingService : Service() {
         private const val ACTION_START_ALARM = "ca.sekhrit.alarmpro.START_RINGING_ALARM"
         private const val ACTION_START_TIMER = "ca.sekhrit.alarmpro.START_RINGING_TIMER"
         private const val MAX_RING_DURATION_MILLIS = 30 * 60 * 1000L
+        @Volatile
+        private var activeAlarmId: String? = null
 
         fun startAlarm(
             context: Context,
@@ -258,7 +266,8 @@ class AlarmRingingService : Service() {
             snoozeAllowed: Boolean,
             snoozeMinutes: Int,
             soundUri: String,
-            isSnooze: Boolean
+            isSnooze: Boolean,
+            silent: Boolean = false
         ) {
             val intent = Intent(context, AlarmRingingService::class.java).apply {
                 action = ACTION_START_ALARM
@@ -273,6 +282,7 @@ class AlarmRingingService : Service() {
                 putExtra(AlarmRingActivity.EXTRA_SNOOZE_MINUTES, snoozeMinutes)
                 putExtra(AlarmScheduler.EXTRA_IS_SNOOZE, isSnooze)
                 putExtra(AlarmRingActivity.EXTRA_SOUND_URI, soundUri)
+                putExtra(AlarmRingActivity.EXTRA_SILENT, silent)
             }
             ContextCompat.startForegroundService(context, intent)
         }
@@ -303,6 +313,12 @@ class AlarmRingingService : Service() {
 
         fun stop(context: Context) {
             context.stopService(Intent(context, AlarmRingingService::class.java))
+        }
+
+        fun stopAlarm(context: Context, alarmId: String) {
+            if (activeAlarmId == alarmId) {
+                stop(context)
+            }
         }
     }
 }

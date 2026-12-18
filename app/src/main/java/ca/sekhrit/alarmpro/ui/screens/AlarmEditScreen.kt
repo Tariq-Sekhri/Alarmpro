@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Refresh
 import ca.sekhrit.alarmpro.ui.components.Button
 import androidx.compose.material3.DropdownMenuItem
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ca.sekhrit.alarmpro.data.Alarm
+import ca.sekhrit.alarmpro.data.DEFAULT_SILENT_AUTO_OFF_MINUTES
 import ca.sekhrit.alarmpro.data.RepeatSchedule
 import ca.sekhrit.alarmpro.data.RepeatType
 import ca.sekhrit.alarmpro.data.TimePickerStyle
@@ -92,6 +94,7 @@ fun AlarmEditScreen(
     val groups by viewModel.groups.collectAsState()
     val context = LocalContext.current
     val existing = alarmId?.let { id -> alarms.find { it.id == id } }
+    val existingId = existing?.id
     val activeAlarms = remember(alarms) { alarms.filterNot { it.isArchived } }
     val availableGroups = remember(groups, activeAlarms, existing) {
         val ids = activeAlarms.mapNotNull { it.groupId }.toSet() + listOfNotNull(existing?.groupId)
@@ -105,42 +108,46 @@ fun AlarmEditScreen(
         initialMinute = initialTime.minute,
         is24Hour = settings.use24HourFormat
     )
-    var selectedHour by remember(existing?.id) { mutableIntStateOf(initialTime.hour) }
-    var selectedMinute by remember(existing?.id) { mutableIntStateOf(initialTime.minute) }
-    var label by remember(existing?.id) { mutableStateOf(existing?.label.orEmpty()) }
-    var isActive by remember(existing?.id) { mutableStateOf(true) }
-    var repeatType by remember(existing?.id) { mutableStateOf(initialRepeatType(existingRepeat)) }
-    var isRepeating by remember(existing?.id) { mutableStateOf(initialIsRepeating(existingRepeat)) }
-    var selectedDays by remember(existing?.id) { mutableStateOf(initialSelectedDays(existingRepeat)) }
-    var weekIntervalText by remember(existing?.id) {
+    var selectedHour by remember(existingId) { mutableIntStateOf(initialTime.hour) }
+    var selectedMinute by remember(existingId) { mutableIntStateOf(initialTime.minute) }
+    var label by remember(existingId) { mutableStateOf(existing?.label.orEmpty()) }
+    var isActive by remember(existingId) { mutableStateOf(true) }
+    var repeatType by remember(existingId) { mutableStateOf(initialRepeatType(existingRepeat)) }
+    var isRepeating by remember(existingId) { mutableStateOf(initialIsRepeating(existingRepeat)) }
+    var selectedDays by remember(existingId) { mutableStateOf(initialSelectedDays(existingRepeat)) }
+    var weekIntervalText by remember(existingId) {
         mutableStateOf((existingRepeat?.weekInterval ?: 2).toString())
     }
     val weekInterval = weekIntervalText.toIntOrNull()?.coerceAtLeast(2) ?: 2
-    var monthInterval by remember(existing?.id) { mutableIntStateOf(existingRepeat?.monthInterval ?: 1) }
-    var dayOfMonth by remember(existing?.id) { mutableIntStateOf(existingRepeat?.dayOfMonth ?: LocalDate.now().dayOfMonth) }
-    var repeatAnchorDate by remember(existing?.id) {
+    var monthInterval by remember(existingId) { mutableIntStateOf(existingRepeat?.monthInterval ?: 1) }
+    var dayOfMonth by remember(existingId) { mutableIntStateOf(existingRepeat?.dayOfMonth ?: LocalDate.now().dayOfMonth) }
+    var repeatAnchorDate by remember(existingId) {
         mutableStateOf(LocalDate.ofEpochDay(initialRepeatAnchorEpochDay(existingRepeat, existing?.createdEpochDay)))
     }
-    var oneTimeDate by remember(existing?.id) {
+    var oneTimeDate by remember(existingId) {
         mutableStateOf(LocalDate.ofEpochDay(initialOneTimeAnchorEpochDay(existingRepeat)))
     }
-    var vibrate by remember(existing?.id) { mutableStateOf(existing?.vibrate ?: settings.defaultVibrate) }
-    var readLabelAloud by remember(existing?.id) { mutableStateOf(existing?.readLabelAloud ?: settings.defaultReadLabelAloud) }
-    var snoozeEnabled by remember(existing?.id) { mutableStateOf(existing?.snoozeEnabled ?: settings.defaultSnoozeEnabled) }
-    var useDefaultSnoozeLength by remember(existing?.id) {
+    var vibrate by remember(existingId) { mutableStateOf(existing?.vibrate ?: settings.defaultVibrate) }
+    var silent by remember(existingId) { mutableStateOf(existing?.silent ?: false) }
+    var autoOffMinutes by remember(existingId) {
+        mutableIntStateOf(existing?.autoOffMinutes ?: DEFAULT_SILENT_AUTO_OFF_MINUTES)
+    }
+    var readLabelAloud by remember(existingId) { mutableStateOf(existing?.readLabelAloud ?: settings.defaultReadLabelAloud) }
+    var snoozeEnabled by remember(existingId) { mutableStateOf(existing?.snoozeEnabled ?: settings.defaultSnoozeEnabled) }
+    var useDefaultSnoozeLength by remember(existingId) {
         mutableStateOf(existing?.snoozeMinutes?.let { it == settings.defaultSnoozeMinutes } ?: true)
     }
-    var customSnoozeMinutes by remember(existing?.id) { mutableIntStateOf(existing?.snoozeMinutes ?: settings.defaultSnoozeMinutes) }
-    var deleteAfterDismiss by remember(existing?.id) { mutableStateOf(existing?.deleteAfterDismiss ?: settings.defaultDeleteOneTimeAlarmsAfterDismiss) }
-    var wakeCheckEnabled by remember(existing?.id) { mutableStateOf(existing?.wakeCheckEnabled ?: settings.defaultWakeCheckEnabled) }
-    var wakeCheckDelayMinutes by remember(existing?.id) { mutableIntStateOf(existing?.wakeCheckDelayMinutes ?: settings.defaultWakeCheckDelayMinutes) }
-    var wakeCheckResponseMinutes by remember(existing?.id) { mutableIntStateOf(existing?.wakeCheckResponseMinutes ?: settings.defaultWakeCheckResponseMinutes) }
-    var selectedGroupId by remember(existing?.id) { mutableStateOf(existing?.groupId) }
-    var createNewGroup by remember(existing?.id) { mutableStateOf(false) }
-    var groupMenuExpanded by remember(existing?.id) { mutableStateOf(false) }
-    var repeatMenuExpanded by remember(existing?.id) { mutableStateOf(false) }
-    var newGroupName by remember(existing?.id) { mutableStateOf("") }
-    var customSoundUri by remember(existing?.id) { mutableStateOf(existing?.soundUri) }
+    var customSnoozeMinutes by remember(existingId) { mutableIntStateOf(existing?.snoozeMinutes ?: settings.defaultSnoozeMinutes) }
+    var deleteAfterDismiss by remember(existingId) { mutableStateOf(existing?.deleteAfterDismiss ?: settings.defaultDeleteOneTimeAlarmsAfterDismiss) }
+    var wakeCheckEnabled by remember(existingId) { mutableStateOf(existing?.wakeCheckEnabled ?: settings.defaultWakeCheckEnabled) }
+    var wakeCheckDelayMinutes by remember(existingId) { mutableIntStateOf(existing?.wakeCheckDelayMinutes ?: settings.defaultWakeCheckDelayMinutes) }
+    var wakeCheckResponseMinutes by remember(existingId) { mutableIntStateOf(existing?.wakeCheckResponseMinutes ?: settings.defaultWakeCheckResponseMinutes) }
+    var selectedGroupId by remember(existingId) { mutableStateOf(existing?.groupId) }
+    var createNewGroup by remember(existingId) { mutableStateOf(false) }
+    var groupMenuExpanded by remember(existingId) { mutableStateOf(false) }
+    var repeatMenuExpanded by remember(existingId) { mutableStateOf(false) }
+    var newGroupName by remember(existingId) { mutableStateOf("") }
+    var customSoundUri by remember(existingId) { mutableStateOf(existing?.soundUri) }
 
     val dayLetters = listOf("S", "M", "T", "W", "T", "F", "S")
     val dayValues = listOf(7, 1, 2, 3, 4, 5, 6)
@@ -210,9 +217,10 @@ fun AlarmEditScreen(
     }
 
     fun saveAlarm() {
-        val snoozeMinutes = if (!snoozeEnabled || useDefaultSnoozeLength ||
+        val snoozeMinutes = if (silent || !snoozeEnabled || useDefaultSnoozeLength ||
             customSnoozeMinutes == settings.defaultSnoozeMinutes
         ) null else customSnoozeMinutes
+        val resolvedAutoOffMinutes = if (silent) autoOffMinutes.coerceAtLeast(1) else null
         val resolvedGroupId = when {
             createNewGroup && newGroupName.isNotBlank() -> viewModel.createGroup(newGroupName).id
             createNewGroup -> null
@@ -234,7 +242,9 @@ fun AlarmEditScreen(
                 wakeCheckResponseMinutes = wakeCheckResponseMinutes,
                 isEnabled = isActive,
                 groupId = resolvedGroupId,
-                soundUri = resolvedSoundUri
+                soundUri = resolvedSoundUri,
+                silent = silent,
+                autoOffMinutes = resolvedAutoOffMinutes
             )
         } else {
             viewModel.updateAlarm(
@@ -244,6 +254,8 @@ fun AlarmEditScreen(
                     isEnabled = isActive,
                     repeat = previewSchedule,
                     vibrate = vibrate,
+                    silent = silent,
+                    autoOffMinutes = resolvedAutoOffMinutes,
                     readLabelAloud = readLabelAloud,
                     snoozeEnabled = snoozeEnabled,
                     snoozeMinutes = snoozeMinutes,
@@ -515,38 +527,73 @@ fun AlarmEditScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f).padding(start = 16.dp)) {
-                        Text("Speak time & label")
-                        Text(
-                            "Speaks when the alarm rings",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Row(
+                        modifier = Modifier.weight(1f).padding(start = 16.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Bedtime,
+                            contentDescription = null,
+                            tint = ElectricCyan,
+                            modifier = Modifier.size(20.dp)
                         )
+                        Column {
+                            Text("Silent alarm")
+                            Text(
+                                "Turns screen on without sound or vibration",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                    Switch(checked = readLabelAloud, onCheckedChange = { readLabelAloud = it })
+                    Switch(checked = silent, onCheckedChange = { silent = it })
                 }
+                if (silent) {
+                    MinuteControl(
+                        label = "Auto-off after",
+                        value = autoOffMinutes,
+                        onValueChange = { autoOffMinutes = it }
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(start = 16.dp)) {
+                            Text("Speak time & label")
+                            Text(
+                                "Speaks when the alarm rings",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(checked = readLabelAloud, onCheckedChange = { readLabelAloud = it })
+                    }
 
-                AlarmSoundPickerRow(
-                    soundName = AlarmSoundUtils.getTitle(
-                        context,
-                        customSoundUri?.let { Uri.parse(it) }
-                            ?: AlarmSoundUtils.resolvePickerUri(existing, settings)
-                    ),
-                    pickerUri = customSoundUri?.let { Uri.parse(it) }
-                        ?: AlarmSoundUtils.resolvePickerUri(existing, settings),
-                    onSoundPicked = { uri ->
-                        customSoundUri = AlarmSoundUtils.uriToStorage(uri)
-                    },
-                    buttonTextPrefix = "Sound ·",
-                    inlineChoices = true
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Vibrate during alarm", modifier = Modifier.padding(start = 16.dp))
-                    Switch(checked = vibrate, onCheckedChange = { vibrate = it })
+                    AlarmSoundPickerRow(
+                        soundName = AlarmSoundUtils.getTitle(
+                            context,
+                            customSoundUri?.let { Uri.parse(it) }
+                                ?: AlarmSoundUtils.resolvePickerUri(existing, settings)
+                        ),
+                        pickerUri = customSoundUri?.let { Uri.parse(it) }
+                            ?: AlarmSoundUtils.resolvePickerUri(existing, settings),
+                        onSoundPicked = { uri ->
+                            customSoundUri = AlarmSoundUtils.uriToStorage(uri)
+                        },
+                        buttonTextPrefix = "Sound ·",
+                        inlineChoices = true
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Vibrate during alarm", modifier = Modifier.padding(start = 16.dp))
+                        Switch(checked = vibrate, onCheckedChange = { vibrate = it })
+                    }
                 }
 
                 val selectedGroupLabel = when {
@@ -616,54 +663,56 @@ fun AlarmEditScreen(
 
             }
             }
-            EditorSection("After ringing") {
+            if (!silent) {
+                EditorSection("After ringing") {
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Allow snooze")
-                    }
-                    Switch(checked = snoozeEnabled, onCheckedChange = { snoozeEnabled = it })
-                }
-                if (snoozeEnabled) {
-                    MinuteControl(
-                        label = "Snooze for",
-                        value = if (useDefaultSnoozeLength) settings.defaultSnoozeMinutes else customSnoozeMinutes,
-                        onValueChange = {
-                            customSnoozeMinutes = it
-                            useDefaultSnoozeLength = it == settings.defaultSnoozeMinutes
-                        },
-                        onReset = {
-                            customSnoozeMinutes = settings.defaultSnoozeMinutes
-                            useDefaultSnoozeLength = true
-                        },
-                        resetEnabled = !useDefaultSnoozeLength &&
-                            customSnoozeMinutes != settings.defaultSnoozeMinutes
-                    )
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Ask me to confirm I'm awake")
-                            Text(
-                                "Shows silently after this alarm is dismissed",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text("Allow snooze")
                         }
-                        Switch(checked = wakeCheckEnabled, onCheckedChange = { wakeCheckEnabled = it })
+                        Switch(checked = snoozeEnabled, onCheckedChange = { snoozeEnabled = it })
                     }
-                    if (wakeCheckEnabled) {
-                        MinuteControl("Check after", wakeCheckDelayMinutes, onValueChange = { wakeCheckDelayMinutes = it })
-                        MinuteControl("Re-ring after", wakeCheckResponseMinutes, onValueChange = { wakeCheckResponseMinutes = it })
+                    if (snoozeEnabled) {
+                        MinuteControl(
+                            label = "Snooze for",
+                            value = if (useDefaultSnoozeLength) settings.defaultSnoozeMinutes else customSnoozeMinutes,
+                            onValueChange = {
+                                customSnoozeMinutes = it
+                                useDefaultSnoozeLength = it == settings.defaultSnoozeMinutes
+                            },
+                            onReset = {
+                                customSnoozeMinutes = settings.defaultSnoozeMinutes
+                                useDefaultSnoozeLength = true
+                            },
+                            resetEnabled = !useDefaultSnoozeLength &&
+                                customSnoozeMinutes != settings.defaultSnoozeMinutes
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Ask me to confirm I'm awake")
+                                Text(
+                                    "Shows silently after this alarm is dismissed",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(checked = wakeCheckEnabled, onCheckedChange = { wakeCheckEnabled = it })
+                        }
+                        if (wakeCheckEnabled) {
+                            MinuteControl("Check after", wakeCheckDelayMinutes, onValueChange = { wakeCheckDelayMinutes = it })
+                            MinuteControl("Re-ring after", wakeCheckResponseMinutes, onValueChange = { wakeCheckResponseMinutes = it })
+                        }
                     }
                 }
             }

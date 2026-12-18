@@ -7,6 +7,7 @@ import ca.sekhrit.alarmpro.AlarmRingActivity
 import ca.sekhrit.alarmpro.data.AlarmGroupRepository
 import ca.sekhrit.alarmpro.data.AlarmRepository
 import ca.sekhrit.alarmpro.data.SettingsRepository
+import ca.sekhrit.alarmpro.data.effectiveAutoOffMinutes
 import ca.sekhrit.alarmpro.data.isSnoozeAllowed
 import ca.sekhrit.alarmpro.data.resolveSnoozeMinutes
 import ca.sekhrit.alarmpro.MainActivity
@@ -28,8 +29,15 @@ class AlarmReceiver : BroadcastReceiver() {
             ACTION_DISMISS_ALARM -> {
                 val alarmId = intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_ID) ?: return
                 AlarmActions.dismiss(context, alarmId)
-                AlarmRingingService.stop(context)
-                AlarmRingActivity.notifyRingingStopped(context)
+                AlarmRingingService.stopAlarm(context, alarmId)
+                AlarmRingActivity.notifyRingingStopped(context, alarmId)
+            }
+            ACTION_AUTO_OFF_ALARM -> {
+                val alarmId = intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_ID) ?: return
+                AlarmScheduler(context).cancelAutoOff(alarmId)
+                AlarmActions.dismiss(context, alarmId, startWakeCheck = false)
+                AlarmRingingService.stopAlarm(context, alarmId)
+                AlarmRingActivity.notifyRingingStopped(context, alarmId)
             }
             ACTION_SNOOZE_ALARM -> {
                 val alarmId = intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_ID) ?: return
@@ -92,20 +100,39 @@ class AlarmReceiver : BroadcastReceiver() {
             pendingResult.finish()
             return
         }
+        val scheduler = AlarmScheduler(context)
+        if (prepared.autoOffMinutes != null) {
+            scheduler.scheduleAutoOff(alarmId, prepared.autoOffMinutes)
+        } else {
+            scheduler.cancelAutoOff(alarmId)
+        }
         launchRingingActivity(context, alarmId.hashCode(), prepared.ringIntent)
-        AlarmRingingService.startAlarm(
-            context = context,
-            alarmId = alarmId,
-            hour = prepared.hour,
-            minute = prepared.minute,
-            label = prepared.label,
-            vibrate = prepared.vibrate,
-            readLabelAloud = prepared.readLabelAloud,
-            snoozeAllowed = prepared.snoozeAllowed,
-            snoozeMinutes = prepared.snoozeMinutes,
-            soundUri = prepared.soundUri,
-            isSnooze = isSnooze
-        )
+        if (prepared.silent) {
+            NotificationHelper.showRingingAlarmNotification(
+                context = context,
+                alarmId = alarmId,
+                hour = prepared.hour,
+                minute = prepared.minute,
+                label = prepared.label,
+                snoozeAllowed = prepared.snoozeAllowed,
+                snoozeMinutes = prepared.snoozeMinutes,
+                silent = true
+            )
+        } else {
+            AlarmRingingService.startAlarm(
+                context = context,
+                alarmId = alarmId,
+                hour = prepared.hour,
+                minute = prepared.minute,
+                label = prepared.label,
+                vibrate = prepared.vibrate,
+                readLabelAloud = prepared.readLabelAloud,
+                snoozeAllowed = prepared.snoozeAllowed,
+                snoozeMinutes = prepared.snoozeMinutes,
+                soundUri = prepared.soundUri,
+                isSnooze = isSnooze
+            )
+        }
         pendingResult.finish()
     }
 
@@ -152,7 +179,9 @@ class AlarmReceiver : BroadcastReceiver() {
             val readLabelAloud: Boolean,
             val snoozeAllowed: Boolean,
             val snoozeMinutes: Int,
-            val soundUri: String
+            val soundUri: String,
+            val silent: Boolean,
+            val autoOffMinutes: Int?
         )
 
         private fun prepareScheduledAlarm(
@@ -181,7 +210,12 @@ class AlarmReceiver : BroadcastReceiver() {
             }
             val snoozeAllowed = alarm.isSnoozeAllowed(settings)
             val snoozeMinutes = alarm.resolveSnoozeMinutes(settings)
-            val soundUri = AlarmSoundUtils.resolvePlaybackUri(context, alarm, settings).toString()
+            val autoOffMinutes = alarm.effectiveAutoOffMinutes()
+            val soundUri = if (alarm.silent) {
+                ""
+            } else {
+                AlarmSoundUtils.resolvePlaybackUri(context, alarm, settings).toString()
+            }
 
             NotificationHelper.cancelUpcomingNotification(context, alarmId)
 
@@ -195,17 +229,20 @@ class AlarmReceiver : BroadcastReceiver() {
                 putExtra(AlarmRingActivity.EXTRA_LABEL, spokenLabel)
                 putExtra(AlarmRingActivity.EXTRA_SNOOZE_ALLOWED, snoozeAllowed)
                 putExtra(AlarmRingActivity.EXTRA_SNOOZE_MINUTES, snoozeMinutes)
+                putExtra(AlarmRingActivity.EXTRA_SILENT, alarm.silent)
             }
             return PreparedAlarm(
                 ringIntent = ringIntent,
                 hour = alarm.time.hour,
                 minute = alarm.time.minute,
                 label = spokenLabel,
-                vibrate = alarm.vibrate,
-                readLabelAloud = alarm.readLabelAloud,
+                vibrate = !alarm.silent && alarm.vibrate,
+                readLabelAloud = !alarm.silent && alarm.readLabelAloud,
                 snoozeAllowed = snoozeAllowed,
                 snoozeMinutes = snoozeMinutes,
-                soundUri = soundUri
+                soundUri = soundUri,
+                silent = alarm.silent,
+                autoOffMinutes = autoOffMinutes
             )
         }
 
@@ -295,6 +332,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         const val ACTION_DISMISS_ALARM = "ca.sekhrit.alarmpro.DISMISS_ALARM"
+        const val ACTION_AUTO_OFF_ALARM = "ca.sekhrit.alarmpro.AUTO_OFF_ALARM"
         const val ACTION_SNOOZE_ALARM = "ca.sekhrit.alarmpro.SNOOZE_ALARM"
         const val ACTION_CANCEL_ALARM = "ca.sekhrit.alarmpro.CANCEL_ALARM"
         const val ACTION_SKIP_ALARM = "ca.sekhrit.alarmpro.SKIP_ALARM"

@@ -61,6 +61,7 @@ class AlarmScheduler(private val context: Context) {
         cancelRequestCode(alarmId.hashCode() + SNOOZE_OFFSET, ACTION_ALARM)
         cancelRequestCode(alarmId.hashCode() + UPCOMING_OFFSET, ACTION_UPCOMING_ALARM)
         WakeCheckScheduler(context).cancel(alarmId)
+        cancelAutoOff(alarmId)
         NotificationHelper.cancelUpcomingNotification(context, alarmId)
     }
 
@@ -72,6 +73,25 @@ class AlarmScheduler(private val context: Context) {
         cancelRequestCode(alarmId.hashCode(), ACTION_ALARM)
         cancelRequestCode(alarmId.hashCode() + UPCOMING_OFFSET, ACTION_UPCOMING_ALARM)
         NotificationHelper.cancelUpcomingNotification(context, alarmId)
+    }
+
+    fun scheduleAutoOff(alarmId: String, minutes: Int) {
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            action = AlarmReceiver.ACTION_AUTO_OFF_ALARM
+            putExtra(EXTRA_ALARM_ID, alarmId)
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            alarmId.hashCode() + AUTO_OFF_OFFSET,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val triggerAt = System.currentTimeMillis() + minutes.coerceAtLeast(1) * 60_000L
+        setExact(triggerAt, pendingIntent)
+    }
+
+    fun cancelAutoOff(alarmId: String) {
+        cancelRequestCode(alarmId.hashCode() + AUTO_OFF_OFFSET, AlarmReceiver.ACTION_AUTO_OFF_ALARM)
     }
 
     private fun scheduleUpcoming(
@@ -238,5 +258,6 @@ class AlarmScheduler(private val context: Context) {
         private const val SNOOZE_OFFSET = 100_000
         private const val UPCOMING_OFFSET = 200_000
         private const val SHOW_ALARM_OFFSET = 300_000
+        private const val AUTO_OFF_OFFSET = 600_000
     }
 }

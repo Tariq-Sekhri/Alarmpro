@@ -691,6 +691,14 @@ private fun ArchivedAlarmCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+
+            if (alarm.silent) {
+                Spacer(modifier = Modifier.height(4.dp))
+                SilentAlarmBadge(
+                    alarm = alarm,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         if (!selectionMode) {
